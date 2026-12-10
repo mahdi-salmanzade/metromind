@@ -1,0 +1,10 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [
+      "designs/**",
+      "index.html"
+    ],
+    "ignoreValues": []
+  }
+}

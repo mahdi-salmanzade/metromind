@@ -1,0 +1,2 @@
+Sharing tests (macOS, Node 22+, Google Chrome). `node tests/share-logic.mjs` checks the share code with no browser; `node tests/share-browser.mjs` drives headless Chrome through the sign, paste, link and phone cases (about 4 minutes, `ONLY="phone"` runs the cases whose name contains the text).
+`node tests/share-shots.mjs [dir]` writes the review screenshots (default `.impeccable/review/`). All three read `../mindmap.html`; set `MM_HTML` to test another copy.

@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mind map in 3D</title>
+<meta name="theme-color" content="#F5432A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+<style>
+:root {
+  --bg: #F5432A;
+  --bg-deep: #CF3019;
+  --bg-tray: #E43B21;
+  --ink: #2A1033;
+  --paper: #FFFBF4;
+  --yellow: #FFC21A;
+  --font: "Fredoka", ui-rounded, "Arial Rounded MT Bold", "Nunito", system-ui, sans-serif;
+  --pop: cubic-bezier(.3, 1.55, .5, 1);
+  --out: cubic-bezier(.2, .8, .2, 1);
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+  font-family: var(--font); overscroll-behavior: none; -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+}
+body { position: fixed; inset: 0; }
+::selection { background: var(--ink); color: #fff; }
+button { font: inherit; color: inherit; }
+
+#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#stage { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; outline: none; z-index: 5; }
+#stage.over { cursor: pointer; }
+#stage.grabbing { cursor: grabbing; }
+#stage:focus-visible { outline: 3px solid var(--ink); outline-offset: -6px; }
+#pills { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+
+/* ---------- atom tags ---------- */
+.pill {
+  position: absolute; left: 0; top: 0; transform-origin: 50% 0; will-change: transform;
+  min-width: 34px; max-width: 168px; padding: 5px 13px 6px; border-radius: 18px;
+  background: var(--paper); color: var(--ink);
+  font: 600 15px/1.14 var(--font); letter-spacing: .005em; text-align: center;
+  overflow-wrap: anywhere; word-break: break-word; white-space: normal;
+  pointer-events: auto; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
+  box-shadow: 0 8px 12px -4px rgba(105, 16, 2, .52), 0 2px 3px rgba(105, 16, 2, .26),
+    inset 0 1.5px 1px #fff, inset 0 -3px 4px -1px rgba(140, 80, 50, .22);
+  transition: background-color .16s var(--out), color .16s var(--out);
+}
+.pill::after { content: ""; position: absolute; inset: -8px -6px; border-radius: 22px; }
+.pill .t { display: block; }
+.pill.empty .t { opacity: .75; }
+.pill.root { font: 700 17px/1.12 var(--font); padding: 6px 18px 7px; }
+.pill.sel { background: var(--ink); color: #fff;
+  box-shadow: 0 10px 14px -4px rgba(60, 6, 0, .6), 0 2px 3px rgba(60, 6, 0, .35), inset 0 1.5px 1px rgba(255, 255, 255, .22), inset 0 -3px 4px -1px rgba(0, 0, 0, .35); }
+.pill.leaving { transition: opacity .18s var(--out); opacity: 0 !important; pointer-events: none; }
+.pill.linkable { background: #fff; box-shadow: 0 8px 12px -4px rgba(105, 16, 2, .52), 0 0 0 3px var(--ink), inset 0 1.5px 1px #fff; }
+.pill.linked { background: var(--yellow); box-shadow: 0 8px 12px -4px rgba(105, 16, 2, .52), 0 0 0 3px var(--ink), inset 0 1.5px 1px rgba(255, 255, 255, .7); }
+.pill.root textarea { padding: 6px 18px 7px; }
+.pill textarea {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 5px 13px 6px; border: 0; border-radius: inherit;
+  background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-align: center; resize: none; overflow: hidden;
+  outline: none; caret-color: var(--yellow); overflow-wrap: anywhere; -webkit-appearance: none; appearance: none;
+  user-select: text; -webkit-user-select: text;
+}
+.pill textarea::placeholder { color: rgba(255, 255, 255, .62); }
+.pill textarea::selection { background: var(--yellow); color: var(--ink); }
+.pill.editing { min-width: 92px; box-shadow: 0 10px 14px -4px rgba(60, 6, 0, .6), 0 0 0 3px var(--yellow), inset 0 -3px 4px -1px rgba(0, 0, 0, .35); }
+.pill.editing .t { visibility: hidden; }
+@media (pointer: coarse) { .pill.editing { font-size: 16px; } }
+
+/* ---------- moulded plastic buttons ---------- */
+.btn {
+  --hi: #FFFFFF; --lo: #EADFD4; --fg: var(--ink);
+  appearance: none; -webkit-appearance: none; border: 0; padding: 0; margin: 0; cursor: pointer; position: relative;
+  width: 52px; height: 52px; border-radius: 18px; display: grid; place-items: center; color: var(--fg);
+  background: radial-gradient(130% 100% at 28% 8%, #fff 0%, var(--hi) 24%, var(--lo) 100%);
+  box-shadow: 0 10px 14px -5px rgba(105, 16, 2, .58), 0 2px 4px rgba(105, 16, 2, .32),
+    inset 0 1.5px 1px rgba(255, 255, 255, .95), inset 0 -5px 7px -2px rgba(150, 90, 60, .38);
+  transition: transform .14s var(--out), box-shadow .14s var(--out), filter .14s var(--out);
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+@media (hover: hover) { .btn:hover:not([disabled]) { filter: brightness(1.04); transform: translateY(-1px); } .part:hover { transform: translate(var(--ox, 0px), calc(var(--oy, 0px) - 1px)); } .pill:not(.sel):not(.linkable):not(.linked):not(.editing):hover { background: #fff; } }
+.btn:active, .btn.down {
+  transform: translateY(3px) scale(.965); filter: none;
+  box-shadow: 0 2px 4px -1px rgba(105, 16, 2, .5), inset 0 3px 7px rgba(150, 90, 60, .5), inset 0 -1px 1px rgba(255, 255, 255, .75);
+}
+.btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.btn[disabled] { cursor: default; filter: none; transform: translateY(2px) scale(.985); color: rgba(42, 16, 51, .34);
+  background: radial-gradient(130% 100% at 28% 8%, #F8EEE6 0%, #E4D4C8 100%);
+  box-shadow: 0 1px 2px rgba(105, 16, 2, .3), inset 0 3px 6px rgba(150, 90, 60, .42), inset 0 -1px 1px rgba(255, 255, 255, .6); }
+.btn.ink { --hi: #5C41AA; --lo: #2A1A55; --fg: #fff;
+  box-shadow: 0 10px 14px -5px rgba(60, 6, 0, .6), 0 2px 4px rgba(60, 6, 0, .35), inset 0 1.5px 1px rgba(255, 255, 255, .35), inset 0 -5px 7px -2px rgba(0, 0, 0, .4); }
+.btn.ink:active { box-shadow: 0 2px 4px -1px rgba(60, 6, 0, .5), inset 0 3px 7px rgba(0, 0, 0, .5), inset 0 -1px 1px rgba(255, 255, 255, .2); }
+.btn.yellow { --hi: #FFD96B; --lo: #F5A800; }
+
+#tray {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 30;
+  display: flex; gap: 6px; padding: 8px; border-radius: 30px; background: var(--bg-tray);
+  box-shadow: 0 16px 22px -10px rgba(95, 10, 0, .55), 0 2px 3px rgba(95, 10, 0, .25),
+    inset 0 2px 2px rgba(255, 170, 150, .5), inset 0 -3px 6px rgba(90, 8, 0, .22);
+}
+.slot { width: 62px; height: 62px; border-radius: 22px; display: grid; place-items: center; background: var(--bg-deep);
+  box-shadow: inset 0 4px 7px rgba(80, 6, 0, .55), inset 0 -1px 1px rgba(255, 150, 130, .45); }
+.slot + .slot.apart { margin-left: 8px; }
+
+/* ---------- parts orbiting the selected atom ---------- */
+#ring { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 20; pointer-events: none; will-change: transform; }
+#ring.hidden { visibility: hidden; }
+.part { position: absolute; left: -23px; top: -23px; width: 46px; height: 46px; border-radius: 50%; pointer-events: auto;
+  transform: translate(var(--ox, 0px), var(--oy, 0px));
+  animation: partIn .5s var(--pop) backwards; animation-delay: calc(var(--i, 0) * 30ms);
+  background: radial-gradient(circle at 32% 22%, #fff 0%, var(--hi) 26%, var(--lo) 100%);
+  box-shadow: 0 9px 12px -4px rgba(105, 16, 2, .58), 0 2px 3px rgba(105, 16, 2, .3), inset 0 1.5px 1px rgba(255, 255, 255, .95), inset 0 -4px 6px -1px rgba(150, 90, 60, .4);
+}
+.part.btn { width: 46px; height: 46px; border-radius: 50%; }
+/* press */
+.part:active, .part.down { transform: translate(var(--ox, 0px), calc(var(--oy, 0px) + 3px)) scale(.95); }
+@keyframes partIn { from { transform: translate(0, 0) scale(.2); opacity: 0; } to { transform: translate(var(--ox, 0px), var(--oy, 0px)) scale(1); opacity: 1; } }
+.part.atom { --c: #fff; --hi: #fff; --lo: #999;
+  background: radial-gradient(circle at 33% 26%, var(--hi) 0%, var(--c) 40%, var(--lo) 100%); }
+.part.atom::after { content: ""; position: absolute; left: 20%; top: 13%; width: 34%; height: 22%; border-radius: 50%;
+  background: radial-gradient(ellipse at 40% 40%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 72%); transform: rotate(-28deg); pointer-events: none; }
+.part.atom.cur { outline: 3px solid var(--ink); outline-offset: 3px; }
+.part.atom:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+/* ---------- emoji parts tray ---------- */
+#picker { position: fixed; left: 50%; bottom: 104px; transform: translateX(-50%); z-index: 35; padding: 10px; border-radius: 26px;
+  background: var(--bg-tray); display: grid; grid-template-columns: repeat(5, 54px); gap: 6px;
+  box-shadow: 0 18px 26px -10px rgba(95, 10, 0, .6), 0 2px 3px rgba(95, 10, 0, .25), inset 0 2px 2px rgba(255, 170, 150, .5), inset 0 -3px 6px rgba(90, 8, 0, .22);
+  animation: trayUp .42s var(--pop) backwards; }
+#picker[hidden] { display: none; }
+@keyframes trayUp { from { transform: translateX(-50%) translateY(26px) scale(.9); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
+.etile { width: 54px; height: 54px; border-radius: 19px; font-size: 26px; line-height: 1; }
+.etile.cur { outline: 3px solid var(--ink); outline-offset: 2px; }
+.etile svg { width: 24px; height: 24px; }
+
+/* ---------- note tag ---------- */
+#note { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 25; max-width: calc(100vw - 32px);
+  padding: 9px 18px 10px; border-radius: 20px; background: var(--paper); color: var(--ink); text-align: center;
+  font: 600 15px/1.2 var(--font); pointer-events: none;
+  box-shadow: 0 9px 13px -4px rgba(105, 16, 2, .5), 0 2px 3px rgba(105, 16, 2, .26), inset 0 1.5px 1px #fff, inset 0 -3px 4px -1px rgba(140, 80, 50, .22);
+  transition: opacity .3s var(--out), transform .3s var(--out); }
+#note.off { opacity: 0; transform: translateX(-50%) translateY(-10px); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#fail { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; z-index: 99; background: var(--bg);
+  font: 600 20px/1.3 var(--font); color: var(--ink); }
+#fail[hidden] { display: none; }
+
+@media (max-width: 480px) {
+  .pill { font-size: 13.5px; max-width: 150px; padding: 4px 11px 5px; }
+  .pill.root { font-size: 15px; max-width: 170px; }
+  #tray { bottom: 10px; gap: 4px; padding: 7px; }
+  .slot { width: 60px; height: 60px; }
+  .slot + .slot.apart { margin-left: 6px; }
+  #picker { grid-template-columns: repeat(5, 50px); bottom: 96px; gap: 5px; }
+  .etile { width: 50px; height: 50px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .part, #picker { animation: none; }
+  .btn, .pill, #note { transition: none; }
+}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="stage" tabindex="0" role="group" aria-label="3D mind map. Tap an atom to select it. Tab adds a child, Enter adds a sibling, Delete removes it, Escape deselects.">
+  <div id="pills"></div>
+</div>
+<div id="ring" class="hidden" role="group" aria-label="Atom actions"></div>
+<div id="note" class="tag" role="status">Drag to spin. Tap an atom to build on it.</div>
+<div id="picker" role="group" aria-label="Choose an emoji" hidden></div>
+<div id="tray" role="toolbar" aria-label="Map tools">
+  <div class="slot"><button class="btn" id="bUndo" type="button" aria-label="Undo" title="Undo (Ctrl/Cmd+Z)"><svg viewBox="0 0 24 24"><path d="M8 5 4 9l4 4"/><path d="M4 9h10a5 5 0 0 1 0 10H8"/></svg></button></div>
+  <div class="slot"><button class="btn" id="bRedo" type="button" aria-label="Redo" title="Redo (Ctrl/Cmd+Shift+Z)"><svg viewBox="0 0 24 24"><path d="m16 5 4 4-4 4"/><path d="M20 9H10a5 5 0 0 0 0 10h6"/></svg></button></div>
+  <div class="slot"><button class="btn" id="bHome" type="button" aria-label="Recentre view" title="Recentre view"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg></button></div>
+  <div class="slot apart"><button class="btn ink" id="bNew" type="button" aria-label="New map" title="New map"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/><path d="M12 12v5M9.5 14.5h5"/></svg></button></div>
+</div>
+<div id="sr" class="sr" aria-live="polite"></div>
+<div id="fail" hidden>The 3D view could not start. Check your connection and reload the page.</div>
+<script>
+  // If the 3D engine never loads (offline), say so instead of leaving a blank page.
+  setTimeout(function () { if (!window.__molReady) document.getElementById('fail').hidden = false; }, 9000);
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+/* ===== CORE: pure map operations, history, physics. No DOM, no WebGL. ===== */
+const TET = 109.47 * Math.PI / 180;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const snap3 = (x) => Math.round(x * 1000) / 1000;
+
+const Ops = (() => {
+  let seq = 0;
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const unit = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return l > 1e-9 ? [a[0] / l, a[1] / l, a[2] / l] : null; };
+  const finite3 = (p) => Array.isArray(p) && p.length === 3 && p.every((v) => typeof v === 'number' && Number.isFinite(v));
+
+  function uid(s) {
+    const used = new Set(s ? s.nodes.map((n) => n.id) : []);
+    let id;
+    do { id = 'n' + (Date.now() % 1e6).toString(36) + (seq++).toString(36) + Math.floor(Math.random() * 1296).toString(36); } while (used.has(id));
+    return id;
+  }
+  const clone = (s) => ({
+    version: 1,
+    nodes: s.nodes.map((n) => ({ id: n.id, label: n.label, color: n.color, emoji: n.emoji, parent: n.parent, pos: n.pos.slice() })),
+    links: s.links.map((l) => [l[0], l[1]]),
+  });
+  const byId = (s) => new Map(s.nodes.map((n) => [n.id, n]));
+  const rootOf = (s) => s.nodes.find((n) => n.parent === null);
+  const childrenOf = (s, id) => s.nodes.filter((n) => n.parent === id);
+
+  function subtree(s, id) {
+    const kids = new Map();
+    for (const n of s.nodes) if (n.parent !== null) { if (!kids.has(n.parent)) kids.set(n.parent, []); kids.get(n.parent).push(n.id); }
+    const out = new Set([id]); const q = [id];
+    while (q.length) { for (const c of kids.get(q.pop()) || []) if (!out.has(c)) { out.add(c); q.push(c); } }
+    return out;
+  }
+
+  function degrees(s) {
+    const d = new Map(s.nodes.map((n) => [n.id, 0]));
+    for (const n of s.nodes) if (n.parent !== null) { d.set(n.id, d.get(n.id) + 1); d.set(n.parent, d.get(n.parent) + 1); }
+    for (const [a, b] of s.links) { d.set(a, d.get(a) + 1); d.set(b, d.get(b) + 1); }
+    return d;
+  }
+  // Size encodes bond count. The root is always the biggest atom.
+  function radii(s) {
+    const d = degrees(s); const r = new Map(); let maxOther = 0; let root = null;
+    for (const n of s.nodes) {
+      if (n.parent === null) { root = n; continue; }
+      const v = 0.47 + 0.19 * Math.sqrt(Math.max(0, d.get(n.id) - 1));
+      r.set(n.id, v); maxOther = Math.max(maxOther, v);
+    }
+    if (root) r.set(root.id, Math.max(0.98 + 0.11 * Math.sqrt(d.get(root.id)), maxOther * 1.12));
+    return r;
+  }
+  const restLen = (ra, rb) => ra + rb + 1.12;
+  const linkLen = (ra, rb) => ra + rb + 2.5;
+
+  function neighbourIds(s, id) {
+    const out = [];
+    for (const n of s.nodes) {
+      if (n.id === id && n.parent !== null) out.push(n.parent);
+      else if (n.parent === id) out.push(n.id);
+    }
+    for (const [a, b] of s.links) { if (a === id) out.push(b); else if (b === id) out.push(a); }
+    return out;
+  }
+
+  function fib(i, n) {
+    const y = 1 - 2 * (i + 0.5) / n; const r = Math.sqrt(Math.max(0, 1 - y * y)); const ph = i * 2.399963229728653;
+    return [Math.cos(ph) * r, y, Math.sin(ph) * r];
+  }
+
+  // The most open bonding direction around an atom: farthest from its existing
+  // bonds (angle capped at the tetrahedral angle), then the emptiest site.
+  function openDirection(s, parentId, L) {
+    const m = byId(s); const p = m.get(parentId); const P = p.pos;
+    const dirs = neighbourIds(s, parentId).map((id) => m.get(id)).filter(Boolean).map((q) => unit(sub(q.pos, P))).filter(Boolean);
+    if (!dirs.length) return unit([0.62, 0.5, 0.6]);
+    const others = s.nodes.filter((n) => n.id !== parentId).map((n) => n.pos);
+    let best = null; let bestScore = -Infinity; const N = 260;
+    for (let i = 0; i < N; i++) {
+      const d = fib(i, N);
+      let minAng = Math.PI;
+      for (const u of dirs) minAng = Math.min(minAng, Math.acos(clamp(dot(d, u), -1, 1)));
+      const site = [P[0] + d[0] * L, P[1] + d[1] * L, P[2] + d[2] * L];
+      let near = Infinity;
+      for (const q of others) { const dd = Math.hypot(site[0] - q[0], site[1] - q[1], site[2] - q[2]); if (dd < near) near = dd; }
+      const score = Math.min(minAng, TET) * 4 + Math.min(near, 5) - (d[1] < -0.55 ? 0.6 : 0);
+      if (score > bestScore) { bestScore = score; best = d; }
+    }
+    return best;
+  }
+
+  function nextRootColour(s, root) {
+    const used = childrenOf(s, root.id).length;
+    return (root.color + 1 + used) % 6;
+  }
+
+  function blank(label) {
+    return { version: 1, nodes: [{ id: uid(), label: label == null ? 'Main idea' : label, color: 4, emoji: '\u{1F4A1}', parent: null, pos: [0, 0, 0] }], links: [] };
+  }
+
+  function addChild(s, parentId, props = {}) {
+    const m = byId(s); const p = m.get(parentId);
+    if (!p) return { state: s, id: null, dir: null };
+    const R = radii(s);
+    const L = restLen(R.get(parentId) + 0.19, 0.47);
+    const dir = props.dir || openDirection(s, parentId, L);
+    const id = uid(s);
+    const color = props.color != null ? props.color : (p.parent === null ? nextRootColour(s, p) : p.color);
+    const t = clone(s);
+    t.nodes.push({ id, label: props.label != null ? props.label : '', color, emoji: props.emoji != null ? props.emoji : null, parent: parentId,
+      pos: [snap3(p.pos[0] + dir[0] * L), snap3(p.pos[1] + dir[1] * L), snap3(p.pos[2] + dir[2] * L)] });
+    return { state: t, id, dir };
+  }
+  function addSibling(s, id, props = {}) {
+    const n = byId(s).get(id);
+    if (!n) return { state: s, id: null, dir: null };
+    return addChild(s, n.parent === null ? id : n.parent, props);
+  }
+
+  // Removes a node with its whole subtree. The root can not be removed.
+  function removeSubtree(s, id) {
+    const n = byId(s).get(id);
+    if (!n || n.parent === null) return { state: s, removed: [] };
+    const gone = subtree(s, id);
+    const t = clone(s);
+    t.nodes = t.nodes.filter((x) => !gone.has(x.id));
+    t.links = t.links.filter(([a, b]) => !gone.has(a) && !gone.has(b));
+    return { state: t, removed: [...gone] };
+  }
+
+  function reparent(s, id, newParent) {
+    const m = byId(s); const n = m.get(id);
+    if (!n || n.parent === null || !m.has(newParent) || newParent === id || n.parent === newParent) return s;
+    if (subtree(s, id).has(newParent)) return s;
+    const t = clone(s);
+    t.nodes.find((x) => x.id === id).parent = newParent;
+    t.links = t.links.filter(([a, b]) => !((a === id && b === newParent) || (a === newParent && b === id)));
+    return t;
+  }
+
+  function isBonded(s, a, b) {
+    const m = byId(s);
+    return (m.get(a) && m.get(a).parent === b) || (m.get(b) && m.get(b).parent === a);
+  }
+  // Adds the cross link, or removes it when it is already there.
+  function toggleLink(s, a, b) {
+    const m = byId(s);
+    if (a === b || !m.has(a) || !m.has(b)) return { state: s, changed: false, linked: false, reason: 'invalid' };
+    if (isBonded(s, a, b)) return { state: s, changed: false, linked: false, reason: 'bonded' };
+    const t = clone(s);
+    const i = t.links.findIndex(([x, y]) => (x === a && y === b) || (x === b && y === a));
+    if (i >= 0) { t.links.splice(i, 1); return { state: t, changed: true, linked: false, reason: 'removed' }; }
+    t.links.push([a, b]);
+    return { state: t, changed: true, linked: true, reason: 'added' };
+  }
+
+  function patch(s, id, fields) {
+    const t = clone(s); const n = t.nodes.find((x) => x.id === id);
+    if (n) Object.assign(n, fields);
+    return t;
+  }
+  const setLabel = (s, id, label) => patch(s, id, { label: String(label).slice(0, 60) });
+  const setColor = (s, id, color) => patch(s, id, { color: clamp(Math.round(color), 0, 5) });
+  const setEmoji = (s, id, emoji) => patch(s, id, { emoji: emoji || null });
+
+  // Parse and sanitise a saved map. Returns {state, needsLayout} or null.
+  function parse(raw) {
+    try {
+      const d = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (!d || d.version !== 1 || !Array.isArray(d.nodes) || !d.nodes.length || d.nodes.length > 600) return null;
+      const seen = new Set(); const nodes = []; let needsLayout = false;
+      for (const n of d.nodes) {
+        if (!n || typeof n.id !== 'string' || !n.id || seen.has(n.id)) return null;
+        seen.add(n.id);
+        const good = finite3(n.pos) && n.pos.every((v) => Math.abs(v) < 80);
+        if (!good) needsLayout = true;
+        nodes.push({ id: n.id, label: typeof n.label === 'string' ? n.label.slice(0, 60) : '',
+          color: Number.isInteger(n.color) && n.color >= 0 && n.color <= 5 ? n.color : 0,
+          emoji: typeof n.emoji === 'string' && n.emoji.length && n.emoji.length <= 12 ? n.emoji : null,
+          parent: typeof n.parent === 'string' ? n.parent : null, pos: good ? n.pos.slice() : [0, 0, 0] });
+      }
+      const roots = nodes.filter((n) => n.parent === null);
+      if (roots.length !== 1) return null;
+      const ids = new Set(nodes.map((n) => n.id));
+      const pm = new Map(nodes.map((n) => [n.id, n.parent]));
+      for (const n of nodes) {
+        if (n.parent !== null && !ids.has(n.parent)) return null;
+        let cur = n.id; let hops = 0;
+        while (cur !== null && hops++ <= nodes.length) cur = pm.get(cur);
+        if (cur !== null) return null; // cycle
+      }
+      const links = []; const lk = new Set();
+      for (const l of Array.isArray(d.links) ? d.links : []) {
+        if (!Array.isArray(l) || l.length !== 2 || l[0] === l[1] || !ids.has(l[0]) || !ids.has(l[1])) continue;
+        if (pm.get(l[0]) === l[1] || pm.get(l[1]) === l[0]) continue;
+        const k = [l[0], l[1]].sort().join('|'); if (lk.has(k)) continue;
+        lk.add(k); links.push([l[0], l[1]]);
+      }
+      // Degenerate positions (everything piled up) also need a fresh layout.
+      if (!needsLayout && nodes.length > 1) {
+        let minD = Infinity;
+        for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+          const a = nodes[i].pos; const b = nodes[j].pos;
+          minD = Math.min(minD, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]));
+        }
+        if (minD < 0.15) needsLayout = true;
+      }
+      return { state: { version: 1, nodes, links }, needsLayout };
+    } catch (e) { return null; }
+  }
+
+  return { uid, clone, byId, rootOf, childrenOf, subtree, degrees, radii, restLen, linkLen, neighbourIds, openDirection,
+    blank, addChild, addSibling, removeSubtree, reparent, isBonded, toggleLink, setLabel, setColor, setEmoji, parse };
+})();
+
+const History = {
+  create(limit = 60) { return { past: [], future: [], limit }; },
+  push(h, snap) { h.past.push(snap); if (h.past.length > h.limit) h.past.shift(); h.future.length = 0; },
+  undo(h, cur) { if (!h.past.length) return null; h.future.push(cur); return h.past.pop(); },
+  redo(h, cur) { if (!h.future.length) return null; h.past.push(cur); return h.future.pop(); },
+  discard(h) { h.past.pop(); },
+};
+
+/* ---- Physics: a springy 3D ball-and-stick force layout ---- */
+const Sim = (() => {
+  const K = { bond: 85, link: 13, angle: 15, rep: 15, repCut: 10, soft: 0.4, collide: 150, damp: 6.5, vmax: 15, dt: 1 / 120, restore: 75, center: 1.6 };
+  const cosT = Math.cos(TET);
+
+  function make() { return { B: [], idx: new Map(), bonds: [], links: [], tri: [], mat: new Uint8Array(0), n: 0, asleep: true, quiet: 0, awakeT: 0, restoreT: 0, grabbed: null }; }
+
+  function body(sim, id) { const i = sim.idx.get(id); return i === undefined ? null : sim.B[i]; }
+  function wake(sim) { sim.asleep = false; sim.quiet = 0; sim.awakeT = 0; }
+
+  // Bring the bodies in line with the map. Existing bodies keep their motion.
+  // opt.restore: glide existing bodies to the map's positions (undo, redo).
+  function sync(sim, s, R, opt = {}) {
+    const oldIdx = sim.idx; const oldB = sim.B; const B = []; const idx = new Map();
+    const parentOf = new Map(s.nodes.map((n) => [n.id, n.parent]));
+    for (const n of s.nodes) {
+      let b = oldIdx.has(n.id) ? oldB[oldIdx.get(n.id)] : null;
+      const existed = !!b;
+      if (!b) {
+        b = { id: n.id, x: n.pos[0], y: n.pos[1], z: n.pos[2], vx: 0, vy: 0, vz: 0, fx: 0, fy: 0, fz: 0, r: 0.5,
+          pinned: false, rest: false, tx: 0, ty: 0, tz: 0, gx: 0, gy: 0, gz: 0 };
+        if (opt.restore) { // new in this state: fly out from the parent
+          const pb = parentOf.get(n.id) !== null && oldIdx.has(parentOf.get(n.id)) ? oldB[oldIdx.get(parentOf.get(n.id))] : null;
+          if (pb) { b.x = pb.x; b.y = pb.y; b.z = pb.z; }
+        }
+      }
+      b.r = R.get(n.id);
+      if (opt.restore) { b.tx = n.pos[0]; b.ty = n.pos[1]; b.tz = n.pos[2]; b.rest = true; }
+      idx.set(n.id, B.length); B.push(b);
+    }
+    sim.B = B; sim.idx = idx; sim.n = B.length;
+    sim.bonds = []; sim.links = []; sim.tri = [];
+    sim.mat = new Uint8Array(sim.n * sim.n);
+    const nb = B.map(() => []);
+    for (const n of s.nodes) {
+      if (n.parent === null) continue;
+      const a = idx.get(n.id); const p = idx.get(n.parent);
+      sim.bonds.push({ a, b: p, L: Ops.restLen(B[a].r, B[p].r) });
+      sim.mat[a * sim.n + p] = 1; sim.mat[p * sim.n + a] = 1;
+      nb[a].push({ o: p, L: Ops.restLen(B[a].r, B[p].r) }); nb[p].push({ o: a, L: Ops.restLen(B[a].r, B[p].r) });
+    }
+    for (const [x, y] of s.links) {
+      const a = idx.get(x); const b = idx.get(y);
+      if (a === undefined || b === undefined) continue;
+      sim.links.push({ a, b, L: Ops.linkLen(B[a].r, B[b].r) });
+      sim.mat[a * sim.n + b] = 1; sim.mat[b * sim.n + a] = 1;
+    }
+    for (let c = 0; c < sim.n; c++) {
+      const l = nb[c];
+      for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
+        const La = l[i].L; const Lb = l[j].L;
+        sim.tri.push({ a: l[i].o, b: l[j].o, d0: Math.sqrt(La * La + Lb * Lb - 2 * La * Lb * cosT) });
+      }
+    }
+    if (opt.restore) sim.restoreT = 0.9;
+    wake(sim);
+  }
+
+  function step(sim, dt) {
+    const B = sim.B; const n = sim.n; const m = sim.mat;
+    for (let i = 0; i < n; i++) { const b = B[i]; b.fx = 0; b.fy = 0; b.fz = 0; }
+    const cut2 = K.repCut * K.repCut; const cutF = 1 / (cut2 + K.soft);
+    for (let i = 0; i < n; i++) {
+      const a = B[i];
+      for (let j = i + 1; j < n; j++) {
+        const b = B[j];
+        const dx = a.x - b.x; const dy = a.y - b.y; const dz = a.z - b.z;
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 > cut2) continue;
+        const d = Math.sqrt(d2) + 1e-6;
+        const bonded = m[i * n + j] === 1;
+        let f = 0;
+        if (!bonded) f += K.rep * Math.max(0, 1 / (d2 + K.soft) - cutF);
+        const minD = a.r + b.r + (bonded ? 0.05 : 0.35);
+        if (d < minD) f += K.collide * (minD - d);
+        if (f === 0) continue;
+        const ux = dx / d; const uy = dy / d; const uz = dz / d;
+        a.fx += ux * f; a.fy += uy * f; a.fz += uz * f; b.fx -= ux * f; b.fy -= uy * f; b.fz -= uz * f;
+      }
+    }
+    const spring = (a, b, L, k) => {
+      const dx = b.x - a.x; const dy = b.y - a.y; const dz = b.z - a.z;
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6;
+      const f = k * (d - L) / d;
+      a.fx += dx * f; a.fy += dy * f; a.fz += dz * f; b.fx -= dx * f; b.fy -= dy * f; b.fz -= dz * f;
+    };
+    for (const e of sim.bonds) spring(B[e.a], B[e.b], e.L, K.bond);
+    for (const e of sim.links) spring(B[e.a], B[e.b], e.L, K.link);
+    // bond angles (1-3 distance): wide enough to open the tetrahedral geometry, loose when crowded
+    for (const t of sim.tri) {
+      const a = B[t.a]; const b = B[t.b];
+      const dx = b.x - a.x; const dy = b.y - a.y; const dz = b.z - a.z;
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6;
+      const gap = d - t.d0;
+      const f = (gap < 0 ? K.angle : K.angle * 0.3) * gap / d;
+      a.fx += dx * f; a.fy += dy * f; a.fz += dz * f; b.fx -= dx * f; b.fy -= dy * f; b.fz -= dz * f;
+    }
+    if (sim.restoreT > 0) {
+      for (const b of B) if (b.rest && !b.pinned) { b.fx += K.restore * (b.tx - b.x); b.fy += K.restore * (b.ty - b.y); b.fz += K.restore * (b.tz - b.z); }
+      sim.restoreT -= dt;
+      if (sim.restoreT <= 0) for (const b of B) b.rest = false;
+    }
+    // Anneal: the longer nothing pokes the model, the heavier the damping, so slow creep dies out and it truly rests.
+    sim.awakeT += dt;
+    const anneal = 1 + clamp((sim.awakeT - 1.2) / 1.3, 0, 1) * 4;
+    const damp = Math.exp(-K.damp * anneal * dt); let maxV = 0;
+    for (let i = 0; i < n; i++) {
+      const b = B[i];
+      if (b.pinned) continue;
+      const fm = Math.hypot(b.fx, b.fy, b.fz);
+      if (fm > 500) { const s = 500 / fm; b.fx *= s; b.fy *= s; b.fz *= s; }
+      b.vx = (b.vx + b.fx * dt) * damp; b.vy = (b.vy + b.fy * dt) * damp; b.vz = (b.vz + b.fz * dt) * damp;
+      const v = Math.hypot(b.vx, b.vy, b.vz);
+      if (v > K.vmax) { const s = K.vmax / v; b.vx *= s; b.vy *= s; b.vz *= s; }
+      b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+      if (!Number.isFinite(b.x + b.y + b.z)) { b.x = b.tx || 0; b.y = b.ty || 0; b.z = b.tz || 0; b.vx = b.vy = b.vz = 0; }
+      if (v > maxV) maxV = v;
+    }
+    if (sim.grabbed === null && n) {
+      let cx = 0; let cy = 0; let cz = 0;
+      for (const b of B) { cx += b.x; cy += b.y; cz += b.z; }
+      const k = 1 - Math.exp(-K.center * dt);
+      cx = cx / n * k; cy = cy / n * k; cz = cz / n * k;
+      for (const b of B) { b.x -= cx; b.y -= cy; b.z -= cz; b.tx -= cx; b.ty -= cy; b.tz -= cz; }
+    }
+    if (sim.grabbed !== null || sim.restoreT > 0 || maxV > 0.07) sim.quiet = 0; else sim.quiet += dt;
+    if (sim.quiet > 0.25) { sim.asleep = true; for (const b of B) { b.vx = b.vy = b.vz = 0; } }
+  }
+
+  function advance(sim, dt) {
+    if (sim.asleep) return 0;
+    let steps = 0; let left = Math.min(dt, 1 / 15);
+    while (left > 1e-6 && steps < 8 && !sim.asleep) { const h = Math.min(K.dt, left); step(sim, h); left -= h; steps++; }
+    return steps;
+  }
+
+  // A fresh atom pops out of its parent: overshoot, then settle.
+  function pop(sim, id, parentId, dir, speed = 9) {
+    const b = body(sim, id); const p = body(sim, parentId);
+    if (!b || !p) return;
+    b.x = p.x + dir[0] * p.r * 0.35; b.y = p.y + dir[1] * p.r * 0.35; b.z = p.z + dir[2] * p.r * 0.35;
+    b.vx = p.vx + dir[0] * speed; b.vy = p.vy + dir[1] * speed; b.vz = p.vz + dir[2] * speed;
+    p.vx -= dir[0] * 1.8; p.vy -= dir[1] * 1.8; p.vz -= dir[2] * 1.8;
+    wake(sim);
+  }
+  function kick(sim, id, v) { const b = body(sim, id); if (b) { b.vx += v[0]; b.vy += v[1]; b.vz += v[2]; wake(sim); } }
+
+  function grab(sim, id) { const b = body(sim, id); if (!b) return; b.pinned = true; b.vx = b.vy = b.vz = 0; b.gx = b.gy = b.gz = 0; sim.grabbed = id; wake(sim); }
+  function dragTo(sim, id, p, dt) {
+    const b = body(sim, id); if (!b) return;
+    const inv = 1 / Math.max(dt, 1 / 120);
+    b.gx = b.gx * 0.5 + (p[0] - b.x) * inv * 0.5; b.gy = b.gy * 0.5 + (p[1] - b.y) * inv * 0.5; b.gz = b.gz * 0.5 + (p[2] - b.z) * inv * 0.5;
+    b.x = p[0]; b.y = p[1]; b.z = p[2]; wake(sim);
+  }
+  function release(sim, id) {
+    const b = body(sim, id); if (!b) { sim.grabbed = null; return; }
+    b.pinned = false; b.rest = false;
+    const v = Math.hypot(b.gx, b.gy, b.gz); const s = v > 8 ? 8 / v : 1;
+    b.vx = b.gx * s * 0.5; b.vy = b.gy * s * 0.5; b.vz = b.gz * s * 0.5;
+    sim.grabbed = null; wake(sim);
+  }
+
+  function writeTo(sim, s) {
+    for (const n of s.nodes) {
+      const b = body(sim, n.id);
+      if (b && Number.isFinite(b.x + b.y + b.z)) n.pos = [snap3(b.x), snap3(b.y), snap3(b.z)];
+    }
+    return s;
+  }
+  function bounds(sim) { let R = 0; for (const b of sim.B) R = Math.max(R, Math.hypot(b.x, b.y, b.z) + b.r); return R; }
+
+  return { K, make, sync, step, advance, pop, kick, grab, dragTo, release, writeTo, wake, body, bounds };
+})();
+
+const Layout = {
+  // Place every node, parent first, each at its parent's most open bonding direction.
+  seed(s) {
+    const t = Ops.clone(s); const root = Ops.rootOf(t);
+    const kids = new Map();
+    for (const n of t.nodes) if (n.parent !== null) { if (!kids.has(n.parent)) kids.set(n.parent, []); kids.get(n.parent).push(n); }
+    const placed = { version: 1, nodes: [Object.assign({}, root, { pos: [0, 0, 0] })], links: [] };
+    const q = [root.id];
+    while (q.length) {
+      const pid = q.shift();
+      for (const c of kids.get(pid) || []) {
+        const r = Ops.addChild(placed, pid, { label: c.label, color: c.color, emoji: c.emoji });
+        const node = r.state.nodes[r.state.nodes.length - 1];
+        node.id = c.id; placed.nodes = r.state.nodes; placed.nodes[placed.nodes.length - 1] = node; q.push(c.id);
+      }
+    }
+    placed.links = t.links;
+    return placed;
+  },
+  // Run the physics to true equilibrium, headless. Used for the sample and for bad saves.
+  settle(s, seconds = 40) {
+    const sim = Sim.make(); const R = Ops.radii(s);
+    Sim.sync(sim, s, R);
+    for (let t = 0; t < seconds; t += 1 / 120) { sim.asleep = false; sim.quiet = 0; Sim.step(sim, 1 / 120); }
+    const out = Ops.clone(s); Sim.writeTo(sim, out);
+    return out;
+  },
+};
+
+
+
+const SAMPLE = {
+  version: 1,
+  nodes: [
+    {"id":"trip","label":"Lisbon weekend","color":4,"emoji":"🧳","parent":null,"pos":[0.317,-0.377,0.172]},
+    {"id":"eat","label":"Eat","color":0,"emoji":"🍽️","parent":"trip","pos":[1.308,2.088,1.99]},
+    {"id":"see","label":"See","color":1,"emoji":"👀","parent":"trip","pos":[-2.202,1.047,-1.387]},
+    {"id":"stay","label":"Stay","color":2,"emoji":"🛏️","parent":"trip","pos":[1.111,-3.45,0.28]},
+    {"id":"move","label":"Get around","color":3,"emoji":"🧭","parent":"trip","pos":[-1.806,-0.92,2.59]},
+    {"id":"pack","label":"Pack","color":5,"emoji":"🎒","parent":"trip","pos":[2.516,0.165,-2.201]},
+    {"id":"nata","label":"Pastéis de nata","color":0,"emoji":"🥧","parent":"eat","pos":[-1.041,2.908,2.678]},
+    {"id":"sardine","label":"Grilled sardines","color":0,"emoji":"🐟","parent":"eat","pos":[2.689,3.918,1.62]},
+    {"id":"alfama","label":"Alfama","color":1,"emoji":"🏘️","parent":"see","pos":[-1.995,3.614,-0.923]},
+    {"id":"belem","label":"Belém Tower","color":1,"emoji":"🏰","parent":"see","pos":[-4.096,0.738,0.428]},
+    {"id":"sunset","label":"Sunset viewpoint","color":1,"emoji":"🌅","parent":"see","pos":[-2.954,0.39,-3.556]},
+    {"id":"flat","label":"Flat in Mouraria","color":2,"emoji":"🏠","parent":"stay","pos":[3.192,-4.251,0.969]},
+    {"id":"book","label":"Book by Friday","color":2,"emoji":"⏰","parent":"stay","pos":[-0.448,-5.186,0.38]},
+    {"id":"tram","label":"Tram 28","color":3,"emoji":"🚋","parent":"move","pos":[-3.106,1.295,2.489]},
+    {"id":"metro","label":"Metro day pass","color":3,"emoji":"🎫","parent":"move","pos":[-3.074,-2.778,3.154]},
+    {"id":"shoes","label":"Walking shoes","color":5,"emoji":"👟","parent":"pack","pos":[4.788,-0.126,-1.394]},
+    {"id":"sun","label":"Sunscreen","color":5,"emoji":"🧴","parent":"pack","pos":[2.507,2.343,-3.259]},
+    {"id":"rain","label":"Rain jacket","color":5,"emoji":"☔","parent":"pack","pos":[2.295,-1.416,-4.029]}
+  ],
+  links: [["tram","alfama"],["nata","belem"]]
+};
+
+/* ======================= world: palette, icons ======================= */
+const STORE_KEY = 'mindmap3d.v1.molecule';
+const PALETTE = [
+  { name: 'Sunshine', hex: '#FFD91E' },
+  { name: 'Cobalt', hex: '#2150FF' },
+  { name: 'Green', hex: '#10C27B' },
+  { name: 'Violet', hex: '#8E4DFF' },
+  { name: 'Cloud', hex: '#F7F3EC' },
+  { name: 'Ink', hex: '#2B1A55' },
+];
+const mixHex = (hex, to, t) => {
+  const a = parseInt(hex.slice(1), 16), b = parseInt(to.slice(1), 16);
+  const ch = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
+  return '#' + [16, 8, 0].map((s) => ch(s).toString(16).padStart(2, '0')).join('');
+};
+PALETTE.forEach((p) => { p.hi = mixHex(p.hex, '#ffffff', .55); p.lo = mixHex(p.hex, '#000000', .38); });
+const EMOJI = ['💡', '🎯', '⭐', '❤️', '🔥', '🌱', '📚', '🎨', '🎵', '🍕', '☕', '🏠', '✈️', '💰', '🧠', '🚀', '🔧', '📅', '🎁', '🌍', '🧪', '🐶', '☀️', '🌈'];
+const ICON = {
+  add: '<path d="M12 5v14M5 12h14"/>',
+  rename: '<path d="M4 20l1-4.2L16.2 4.6a2.1 2.1 0 0 1 3 3L8 18.8 4 20z"/><path d="M14.5 6.4l3.1 3.1"/>',
+  color: '<path d="M12 3.4S5.6 9.8 5.6 14.3a6.4 6.4 0 0 0 12.8 0C18.4 9.8 12 3.4 12 3.4z"/><path d="M9 14.6a3.2 3.2 0 0 0 2.4 2.9"/>',
+  emoji: '<circle cx="12" cy="12" r="8.6"/><path d="M9.2 10v.2M14.8 10v.2"/><path d="M8.6 14.2a4.2 4.2 0 0 0 6.8 0"/>',
+  link: '<path d="M10.2 13.8a3.8 3.8 0 0 0 5.4 0l2.9-2.9a3.8 3.8 0 0 0-5.4-5.4l-1 1"/><path d="M13.8 10.2a3.8 3.8 0 0 0-5.4 0l-2.9 2.9a3.8 3.8 0 0 0 5.4 5.4l1-1"/>',
+  del: '<path d="M4.8 7h14.4"/><path d="M9.2 7V4.6h5.6V7"/><path d="M6.6 7l.9 12.4h9L17.4 7"/><path d="M10.4 11v5M13.6 11v5"/>',
+  none: '<circle cx="12" cy="12" r="8.4"/><path d="M6.2 6.2l11.6 11.6"/>',
+};
+const svg = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + '</svg>';
+
+const $ = (id) => document.getElementById(id);
+const stage = $('stage'), pillsEl = $('pills'), ringEl = $('ring'), noteEl = $('note'), pickerEl = $('picker'), srEl = $('sr');
+const rmq = matchMedia('(prefers-reduced-motion: reduce)');
+let RM = rmq.matches;
+const applyRM = () => { Sim.K.damp = RM ? 12 : 6.5; };
+rmq.addEventListener && rmq.addEventListener('change', (e) => { RM = e.matches; applyRM(); });
+applyRM();
+
+/* ======================= persistence ======================= */
+const store = {
+  get() { try { return localStorage.getItem(STORE_KEY); } catch (e) { return null; } },
+  set(v) { try { localStorage.setItem(STORE_KEY, v); } catch (e) { /* storage may be blocked */ } },
+};
+
+/* ======================= three.js scene ======================= */
+const canvas = $('gl');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+} catch (e) { $('fail').hidden = false; throw e; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setClearColor(new THREE.Color('#F5432A'), 1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 0.92;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.VSMShadowMap;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 400);
+const model = new THREE.Group();
+scene.add(model);
+
+// A studio: coral room with a few soft boxes. Reflections are what make the plastic read as plastic.
+function buildEnvironment() {
+  const env = new THREE.Scene();
+  const g = new THREE.SphereGeometry(60, 48, 24);
+  const top = new THREE.Color('#FFF4EE'), mid = new THREE.Color('#D9C6BE'), low = new THREE.Color('#E2503A');
+  const colors = []; const p = g.attributes.position; const c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i) / 60;
+    if (y > 0) c.copy(mid).lerp(top, Math.pow(y, 1.1)); else c.copy(mid).lerp(low, Math.min(1, Math.pow(-y, 0.6) * 1.15));
+    colors.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  env.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const box = (w, h, x, y, z, k) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(k, k, k * 0.97), side: THREE.DoubleSide }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m);
+  };
+  box(30, 20, -26, 34, 28, 34);     // key softbox, upper left, toward the camera
+  box(7, 40, 42, 12, 14, 18);       // tall strip on the right
+  box(26, 10, 0, 52, -20, 10);      // overhead back
+  box(18, 18, -44, -6, -14, 2.2);   // low fill
+  box(14, 6, 6, 8, -48, 7);         // rim from behind
+  const pm = new THREE.PMREMGenerator(renderer);
+  const rt = pm.fromScene(env, 0.004);
+  pm.dispose();
+  return rt.texture;
+}
+scene.environment = buildEnvironment();
+scene.environmentIntensity = 0.55;
+
+const key = new THREE.DirectionalLight(0xffffff, 0.7);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.radius = 9; key.shadow.blurSamples = 25; key.shadow.bias = -0.0004;
+key.position.set(-1.5, 40, 3);
+scene.add(key, key.target);
+const fill = new THREE.DirectionalLight(0xfff4ec, 1.5);
+fill.position.set(-16, 22, 24); scene.add(fill);
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ color: 0x5C0C00, opacity: 0.4, transparent: true }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+// materials: injection-moulded plastic
+const sphereMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.0 });
+const rodMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#D2D3DE'), roughness: 0.34, clearcoat: 0.45, clearcoatRoughness: 0.2 });
+const linkMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#FFF0CF'), roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.2 });
+const socketMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0 });
+const ringMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06 });
+
+const CAP = 720;
+function instanced(geo, mat, cap, withColor, cast) {
+  const m = new THREE.InstancedMesh(geo, mat, cap);
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  if (withColor) { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); }
+  m.frustumCulled = false; m.castShadow = cast; m.count = 0;
+  model.add(m); return m;
+}
+const spheres = instanced(new THREE.SphereGeometry(1, 34, 24), sphereMat, CAP, true, true);
+const rods = instanced(new THREE.CylinderGeometry(1, 1, 1, 14, 1), rodMat, CAP, false, true);
+const linkRods = instanced(new THREE.CylinderGeometry(1, 1, 1, 10, 1), linkMat, CAP, false, true);
+const sockets = instanced(new THREE.TorusGeometry(0.15, 0.058, 8, 18), socketMat, CAP * 2, true, false);
+
+const selRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.075, 16, 72), ringMat);
+selRing.visible = false; selRing.castShadow = true; scene.add(selRing);
+
+/* emoji decals sit on the sphere face */
+const emojiMats = new Map();
+function emojiMaterial(e) {
+  let m = emojiMats.get(e);
+  if (m) return m;
+  const c = document.createElement('canvas'); c.width = c.height = 200;
+  const g = c.getContext('2d');
+  g.font = '150px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Twemoji Mozilla",sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillText(e, 100, 148);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  m = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false });
+  emojiMats.set(e, m); return m;
+}
+
+/* ======================= app state ======================= */
+let state;
+const hist = History.create(60);
+const sim = Sim.make();
+let radii = new Map();
+const vis = new Map();      // id -> visual record
+const ghosts = [];          // atoms popping off after a delete
+let selId = null, mode = null /* null | 'color' | 'link' */, edit = null, dragInfo = null;
+let hoverId = null, saveTimer = 0, lastInput = -10, usedOnce = false;
+const clock = { t: 0 };
+const cam = { theta: 0.55, phi: 1.1, dist: 30, tx: 0, ty: 0, tz: 0, gDist: 30, gtx: 0, gty: 0, gtz: 0, vTheta: 0, vPhi: 0 };
+const view = { sx: 0, sy: 0, gsx: 0, gsy: 0 };
+let fitted = true;
+let tumbleAmt = 0;
+const TUMBLE_AXIS = new THREE.Vector3(0.1, 1, 0.06).normalize();
+let floorY = -9, floorGoal = -9, boundR = 6;
+let W = 1, H = 1;
+
+const live = (msg) => { srEl.textContent = ''; setTimeout(() => { srEl.textContent = msg; }, 30); };
+const nodeOf = (id) => state.nodes.find((n) => n.id === id);
+
+/* ---------- per-atom visuals ---------- */
+function makePill(n) {
+  const el = document.createElement('div');
+  el.className = 'pill'; el.dataset.node = n.id; el.setAttribute('role', 'button'); el.tabIndex = -1;
+  el.innerHTML = '<span class="t"></span>';
+  el.style.opacity = '0';
+  pillsEl.appendChild(el);
+  return el;
+}
+function ensureVis(n, startScale) {
+  let v = vis.get(n.id);
+  if (v) return v;
+  v = { s: startScale, sv: 0, rd: (radii.get(n.id) || 0.5) * 0.9, rv: 0, lift: 0, lv: 0, ringS: 0, ringV: 0, delay: 0, el: makePill(n), txt: null, emoji: undefined, sprite: null,
+    pw: 80, ph: 30, scr: { x: 0, y: 0, d: 10, r: 10, on: false }, key: '', zi: -1 };
+  v.txt = v.el.firstChild;
+  vis.set(n.id, v);
+  return v;
+}
+function refreshPill(n) {
+  const v = vis.get(n.id); if (!v) return;
+  const text = n.label || 'New idea';
+  if (v.txt.textContent !== text) v.txt.textContent = text;
+  v.el.classList.toggle('empty', !n.label);
+  v.el.classList.toggle('root', n.parent === null);
+  v.el.setAttribute('aria-label', n.label || 'Unnamed atom');
+  // emoji decal
+  if (v.emoji !== n.emoji) {
+    v.emoji = n.emoji;
+    if (v.sprite) { scene.remove(v.sprite); v.sprite = null; }
+    if (n.emoji) { v.sprite = new THREE.Sprite(emojiMaterial(n.emoji)); v.sprite.renderOrder = 5; scene.add(v.sprite); }
+  }
+  v.measure = true;
+}
+
+/* reconcile visuals + physics with `state` */
+function syncAll(opts = {}) {
+  radii = Ops.radii(state);
+  const ids = new Set(state.nodes.map((n) => n.id));
+  for (const [id, v] of vis) {
+    if (ids.has(id)) continue;
+    const b = Sim.body(sim, id);
+    if (b && !opts.silentRemove) spawnGhost(b, v, opts.popFrom);
+    v.el.classList.add('leaving');
+    const el = v.el; setTimeout(() => el.remove(), 220);
+    if (v.sprite) scene.remove(v.sprite);
+    vis.delete(id);
+  }
+  Sim.sync(sim, state, radii, { restore: !!opts.restore });
+  for (const n of state.nodes) {
+    const fresh = !vis.has(n.id);
+    const v = ensureVis(n, RM ? 1 : 0);
+    if (fresh) { v.rd = radii.get(n.id) * 0.9; }
+    v.target = radii.get(n.id);
+    refreshPill(n);
+  }
+  updateButtons();
+  paintPills();
+}
+function paintPills() {
+  for (const n of state.nodes) {
+    const v = vis.get(n.id); if (!v) continue;
+    const el = v.el;
+    el.classList.toggle('sel', n.id === selId);
+    el.classList.toggle('linkable', mode === 'link' && n.id !== selId && !state.links.some(([a, b]) => (a === selId && b === n.id) || (b === selId && a === n.id)));
+    el.classList.toggle('linked', mode === 'link' && n.id !== selId && state.links.some(([a, b]) => (a === selId && b === n.id) || (b === selId && a === n.id)));
+    el.setAttribute('aria-pressed', n.id === selId ? 'true' : 'false');
+  }
+}
+
+function spawnGhost(b, v, popFrom) {
+  const n = { x: b.x, y: b.y, z: b.z };
+  let dx = b.x - (popFrom ? popFrom[0] : 0), dy = b.y - (popFrom ? popFrom[1] : 0), dz = b.z - (popFrom ? popFrom[2] : 0);
+  const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l;
+  const sp = 5 + Math.random() * 4;
+  ghosts.push({ x: n.x, y: n.y, z: n.z, vx: dx * sp + (Math.random() - .5) * 3, vy: dy * sp + 2.5 + Math.random() * 2, vz: dz * sp + (Math.random() - .5) * 3,
+    r: Math.max(0.15, (v.rd || 0.5) * (v.s || 1)), c: v.colorIdx == null ? 0 : v.colorIdx, t: 0 });
+}
+
+/* ======================= history + mutations ======================= */
+function snapshot() { Sim.writeTo(sim, state); return Ops.clone(state); }
+function touchSave(delay = 250) {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, delay);
+}
+function save() {
+  Sim.writeTo(sim, state);
+  store.set(JSON.stringify(state));
+}
+function mutate(fn, opts = {}) {
+  const before = snapshot();
+  const res = fn(state);
+  if (!res || res.state === state) return null;
+  History.push(hist, before);
+  state = res.state;
+  syncAll(opts);
+  touchSave();
+  markUsed();
+  return res;
+}
+function restoreTo(next, from) {
+  endEdit(true);
+  const gone = from.nodes.filter((n) => !next.nodes.some((x) => x.id === n.id));
+  state = next;
+  if (selId && !nodeOf(selId)) { selId = null; mode = null; }
+  const origin = gone.length ? (Sim.body(sim, nodeOf(gone[0].parent) ? gone[0].parent : '') || null) : null;
+  syncAll({ restore: true, popFrom: origin ? [origin.x, origin.y, origin.z] : null });
+  buildRing(); touchSave(); markUsed();
+}
+function undo() {
+  endEdit(true);
+  const cur = snapshot(); const prev = History.undo(hist, cur);
+  if (!prev) return; restoreTo(prev, cur); live('Undone');
+}
+function redo() {
+  endEdit(true);
+  const cur = snapshot(); const next = History.redo(hist, cur);
+  if (!next) return; restoreTo(next, cur); live('Redone');
+}
+function updateButtons() {
+  $('bUndo').disabled = hist.past.length === 0;
+  $('bRedo').disabled = hist.future.length === 0;
+}
+function markUsed() {
+  if (usedOnce) return; usedOnce = true; noteEl.classList.add('off');
+}
+function setNote(text) {
+  if (text) { noteEl.textContent = text; noteEl.classList.remove('off'); }
+  else if (usedOnce) noteEl.classList.add('off');
+}
+
+function addChildTo(parentId) {
+  if (!nodeOf(parentId)) return;
+  if (state.nodes.length >= 400) { live('This map is full'); return; }
+  const res = mutate((s) => Ops.addChild(s, parentId, { label: '' }));
+  if (!res) return;
+  Sim.pop(sim, res.id, parentId, res.dir, RM ? 3 : 7);
+  select(res.id, { quiet: true });
+  startEdit(res.id, { isNew: true });
+  ensureVisible(res.id);
+  live('Added an atom');
+}
+function addSiblingOf(id) {
+  const n = nodeOf(id); if (!n) return;
+  addChildTo(n.parent === null ? id : n.parent);
+}
+function deleteNode(id) {
+  const n = nodeOf(id); if (!n || n.parent === null) return;
+  const parent = Sim.body(sim, n.parent); const pp = parent ? [parent.x, parent.y, parent.z] : null;
+  const res = mutate((s) => Ops.removeSubtree(s, id), { popFrom: pp });
+  if (!res) return;
+  if (parent) Sim.kick(sim, n.parent, [(Math.random() - .5) * 2, 2.2, (Math.random() - .5) * 2]);
+  select(n.parent, { quiet: true });
+  live('Removed ' + res.removed.length + (res.removed.length === 1 ? ' atom' : ' atoms'));
+}
+function newMap() {
+  const before = snapshot();
+  const next = Ops.blank('Main idea');
+  History.push(hist, before);
+  endEdit(true);
+  for (const [id, v] of vis) { const b = Sim.body(sim, id); if (b) spawnGhost(b, v, [0, 0, 0]); }
+  for (const [, v] of vis) { v.el.remove(); if (v.sprite) scene.remove(v.sprite); }
+  vis.clear(); Sim.sync(sim, { nodes: [], links: [] }, new Map());
+  state = next; selId = null; mode = null;
+  syncAll({ silentRemove: true });
+  boundR = 1.6; fitView(true); touchSave(); markUsed();
+  select(state.nodes[0].id, { quiet: true });
+  startEdit(state.nodes[0].id, { isNew: false, selectAll: true, keepHistory: true });
+  live('New map');
+}
+function setColor(id, c) { mutate((s) => ({ state: Ops.setColor(s, id, c) })); buildRing(); }
+function setEmoji(id, e) { mutate((s) => ({ state: Ops.setEmoji(s, id, e) })); }
+function toggleLinkTo(a, b) {
+  const res = mutate((s) => Ops.toggleLink(s, a, b));
+  if (!res) { live('Those atoms are already bonded'); return false; }
+  const bb = Sim.body(sim, a), bc = Sim.body(sim, b);
+  if (bb && bc) { Sim.kick(sim, a, [(bc.x - bb.x) * .25, (bc.y - bb.y) * .25, (bc.z - bb.z) * .25]); Sim.kick(sim, b, [(bb.x - bc.x) * .25, (bb.y - bc.y) * .25, (bb.z - bc.z) * .25]); }
+  live(res.linked ? 'Linked' : 'Unlinked');
+  return true;
+}
+
+/* ======================= selection, ring of parts, picker ======================= */
+function select(id, o = {}) {
+  if (id === selId && !o.force) return;
+  if (edit && edit.id !== id) endEdit(true);
+  selId = id; mode = null; closePicker();
+  const v = id && vis.get(id);
+  if (v && !o.quiet) { v.sv += RM ? 0 : 5; Sim.kick(sim, id, [(Math.random() - .5) * 2.4, (Math.random() - .5) * 2.4, (Math.random() - .5) * 2.4]); }
+  if (v) { v.ringS = 0; v.ringV = 0; }
+  paintPills(); buildRing();
+  if (id) { markUsed(); const n = nodeOf(id); live('Selected ' + (n.label || 'atom')); }
+}
+function deselect() { if (selId === null && !mode) return; endEdit(true); selId = null; mode = null; closePicker(); paintPills(); buildRing(); setNote(null); }
+
+const ACTIONS = [
+  { k: 'color', label: 'Colour', cls: '' },
+  { k: 'emoji', label: 'Emoji', cls: '' },
+  { k: 'add', label: 'Add child', cls: 'yellow' },
+  { k: 'rename', label: 'Rename', cls: '' },
+  { k: 'link', label: 'Connect', cls: '' },
+  { k: 'del', label: 'Delete', cls: 'ink' },
+];
+let parts = [];
+function buildRing() {
+  ringEl.textContent = ''; parts = [];
+  if (!selId || !nodeOf(selId) || mode === 'link') { ringEl.classList.add('hidden'); updateNoteForMode(); return; }
+  const n = nodeOf(selId);
+  let list;
+  if (mode === 'color') {
+    list = PALETTE.map((p, i) => ({ k: 'c' + i, label: p.name, atom: i }));
+  } else {
+    list = ACTIONS.filter((a) => !(a.k === 'del' && n.parent === null));
+  }
+  list.forEach((a, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', a.atom != null ? 'Colour ' + a.label : a.label); b.title = a.label;
+    b.style.setProperty('--i', String(i));
+    if (a.atom != null) {
+      const p = PALETTE[a.atom];
+      b.className = 'part atom' + (n.color === a.atom ? ' cur' : '');
+      b.style.setProperty('--c', p.hex); b.style.setProperty('--hi', p.hi); b.style.setProperty('--lo', p.lo);
+      b.setAttribute('aria-pressed', n.color === a.atom ? 'true' : 'false');
+    } else {
+      b.className = 'part btn ' + a.cls; b.innerHTML = svg(a.k);
+    }
+    b.addEventListener('click', () => onPart(a));
+    ringEl.appendChild(b); parts.push({ el: b, a });
+  });
+  ringEl.classList.toggle('hidden', !!edit);
+  updateNoteForMode();
+}
+function updateNoteForMode() {
+  if (mode === 'link') setNote('Tap another atom to link or unlink it');
+  else if (mode === 'color') setNote(null);
+  else if (usedOnce) setNote(null);
+}
+function onPart(a) {
+  if (!selId) return;
+  if (a.atom != null) { setColor(selId, a.atom); mode = null; buildRing(); return; }
+  switch (a.k) {
+    case 'add': addChildTo(selId); break;
+    case 'rename': startEdit(selId, { selectAll: true }); break;
+    case 'color': mode = mode === 'color' ? null : 'color'; closePicker(); buildRing(); break;
+    case 'emoji': openPicker(); break;
+    case 'link': mode = 'link'; closePicker(); buildRing(); paintPills(); break;
+    case 'del': deleteNode(selId); break;
+  }
+}
+function openPicker() {
+  mode = null; buildRing();
+  pickerEl.textContent = '';
+  const n = nodeOf(selId); if (!n) return;
+  const mk = (content, label, emoji) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn etile' + ((n.emoji || null) === emoji ? ' cur' : '');
+    b.setAttribute('aria-label', label); b.title = label;
+    if (content === null) b.innerHTML = svg('none'); else b.textContent = content;
+    b.addEventListener('click', () => { setEmoji(selId, emoji); closePicker(); });
+    pickerEl.appendChild(b);
+  };
+  EMOJI.forEach((e) => mk(e, 'Emoji ' + e, e));
+  mk(null, 'No emoji', null);
+  pickerEl.hidden = false;
+  pickerEl.firstChild && pickerEl.firstChild.focus({ preventScroll: true });
+}
+function closePicker() { if (!pickerEl.hidden) { pickerEl.hidden = true; pickerEl.textContent = ''; } }
+
+/* ======================= label editing ======================= */
+function startEdit(id, o = {}) {
+  const n = nodeOf(id), v = vis.get(id); if (!n || !v) return;
+  if (edit) endEdit(true);
+  closePicker();
+  edit = { id, isNew: !!o.isNew, orig: n.label, before: (o.isNew || o.keepHistory) ? null : snapshot() };
+  const ta = document.createElement('textarea');
+  ta.rows = 1; ta.maxLength = 60; ta.value = n.label; ta.placeholder = 'New idea'; ta.enterKeyHint = 'done';
+  ta.spellcheck = false; ta.autocomplete = 'off'; ta.setAttribute('aria-label', 'Atom label');
+  v.el.classList.add('editing'); v.el.appendChild(ta); edit.ta = ta;
+  ringEl.classList.add('hidden');
+  const mirror = () => { v.txt.textContent = ta.value || 'New idea'; v.el.classList.toggle('empty', !ta.value); v.measure = true; };
+  ta.addEventListener('input', () => { ta.value = ta.value.replace(/\n/g, ' '); mirror(); n.label = ta.value; });
+  ta.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); endEdit(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); endEdit(false); }
+    else if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); const id2 = edit.id; endEdit(true); addChildTo(id2); }
+  });
+  ta.addEventListener('blur', () => { if (edit && edit.ta === ta) endEdit(true); });
+  ta.addEventListener('pointerdown', (e) => e.stopPropagation());
+  mirror();
+  ta.focus({ preventScroll: true });
+  if (o.selectAll) ta.select();
+  markUsed();
+}
+function endEdit(commit) {
+  if (!edit) return;
+  const e = edit; edit = null;
+  const n = nodeOf(e.id), v = vis.get(e.id);
+  const ta = e.ta;
+  if (ta) { const t = ta; t.remove(); }
+  if (v) v.el.classList.remove('editing');
+  if (n) {
+    if (commit) {
+      const label = (ta ? ta.value : n.label).replace(/\s+/g, ' ').trim().slice(0, 60);
+      n.label = label || (e.isNew ? 'New idea' : e.orig || 'Main idea');
+      if (!e.isNew && e.before && n.label !== e.orig) { History.push(hist, e.before); updateButtons(); }
+      touchSave();
+    } else if (e.isNew) {
+      // cancelled a brand-new atom: take it back
+      History.discard(hist);
+      cancelNew(e.id);
+      return;
+    } else {
+      n.label = e.orig;
+    }
+    refreshPill(n);
+  }
+  view.gsx = 0; view.gsy = baseShiftY();
+  if (selId) buildRing();
+}
+function cancelNew(id) {
+  const n = nodeOf(id); if (!n) return;
+  const res = Ops.removeSubtree(state, id);
+  const parent = n.parent;
+  state = res.state; syncAll();
+  selId = parent; paintPills(); buildRing(); updateButtons(); touchSave();
+}
+
+/* ======================= camera ======================= */
+function baseShiftY() { return -Math.min(46, H * 0.05); }
+function fitDist() {
+  const R = Math.max(boundR, 3.2) * (W / H < 0.8 ? 0.74 : 0.93) + 0.6;
+  const vh = camera.fov * Math.PI / 360;
+  const hh = Math.atan(Math.tan(vh) * (W / H));
+  return R / Math.sin(Math.min(vh, hh));
+}
+function fitView(snap) {
+  cam.gtx = cam.gty = cam.gtz = 0;
+  cam.gDist = fitDist(); fitted = true;
+  if (snap) { cam.dist = cam.gDist; cam.tx = cam.ty = cam.tz = 0; }
+}
+function applyCamera() {
+  const sp = Math.sin(cam.phi), cp = Math.cos(cam.phi);
+  camera.position.set(cam.tx + cam.dist * sp * Math.sin(cam.theta), cam.ty + cam.dist * cp, cam.tz + cam.dist * sp * Math.cos(cam.theta));
+  camera.lookAt(cam.tx, cam.ty, cam.tz);
+  camera.near = Math.max(0.5, cam.dist * 0.04); camera.far = cam.dist * 8 + 80;
+  camera.setViewOffset(W, H, -view.sx, -view.sy, W, H);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+}
+function resize() {
+  W = window.innerWidth; H = window.innerHeight;
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  const wasFitted = fitted;
+  if (wasFitted) fitView(true);
+  view.gsy = baseShiftY(); if (!edit) view.sy = view.gsy;
+}
+window.addEventListener('resize', resize);
+
+/* ======================= picking + dragging ======================= */
+function pickNode(x, y) {
+  let best = null, bestD = Infinity;
+  for (const n of state.nodes) {
+    const v = vis.get(n.id); if (!v || !v.scr.on) continue;
+    const dx = x - v.scr.x, dy = y - v.scr.y;
+    const rr = Math.max(v.scr.r, 22);
+    if (dx * dx + dy * dy <= rr * rr && v.scr.d < bestD) { best = n.id; bestD = v.scr.d; }
+  }
+  return best;
+}
+const ray = new THREE.Raycaster(); const plane = new THREE.Plane(); const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
+function pointerToLocal(x, y, worldAnchor) {
+  ray.setFromCamera({ x: x / W * 2 - 1, y: -(y / H) * 2 + 1 }, camera);
+  camera.getWorldDirection(tmpV2);
+  plane.setFromNormalAndCoplanarPoint(tmpV2, worldAnchor);
+  const out = new THREE.Vector3();
+  if (!ray.ray.intersectPlane(plane, out)) return null;
+  return model.worldToLocal(out);
+}
+
+const pointers = new Map();
+let gesture = null, lastTap = { id: null, t: 0, x: 0, y: 0 };
+function localToWorld(b) { return model.localToWorld(new THREE.Vector3(b.x, b.y, b.z)); }
+
+stage.addEventListener('contextmenu', (e) => e.preventDefault());
+stage.addEventListener('pointerdown', (e) => {
+  if (e.target.closest && e.target.closest('textarea')) return;
+  lastInput = clock.t;
+  try { stage.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() });
+  if (pointers.size === 2) { startPinch(); return; }
+  if (pointers.size > 2) return;
+  const pill = e.target.closest && e.target.closest('.pill');
+  const hit = pill ? pill.dataset.node : pickNode(e.clientX, e.clientY);
+  if (hit && e.button !== 2 && !e.shiftKey) {
+    gesture = { kind: 'node', id: hit, moved: false, x: e.clientX, y: e.clientY };
+  } else {
+    gesture = { kind: (e.button === 2 || e.button === 1 || e.shiftKey) ? 'pan' : 'orbit', moved: false, x: e.clientX, y: e.clientY };
+    cam.vTheta = cam.vPhi = 0;
+  }
+});
+stage.addEventListener('pointermove', (e) => {
+  const p = pointers.get(e.pointerId);
+  if (!p) {
+    if (e.pointerType === 'mouse') { const h = pickNode(e.clientX, e.clientY) || (e.target.closest && e.target.closest('.pill') && e.target.closest('.pill').dataset.node) || null; if (h !== hoverId) { hoverId = h; stage.classList.toggle('over', !!h); } }
+    return;
+  }
+  lastInput = clock.t;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+  if (pointers.size === 2) { updatePinch(); return; }
+  if (!gesture) return;
+  if (gesture.kind === 'node') {
+    if (!gesture.moved && Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > 6) beginDrag(gesture.id, e);
+    if (gesture.moved) moveDrag(e);
+  } else if (gesture.kind === 'orbit') {
+    if (!gesture.moved && Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > 4) gesture.moved = true;
+    if (gesture.moved) {
+      cam.theta -= dx * 0.0072; cam.phi = clamp(cam.phi - dy * 0.0072, 0.12, Math.PI - 0.12);
+      cam.vTheta = -dx * 0.0072 * 60 * 0.6 + cam.vTheta * 0.4; cam.vPhi = -dy * 0.0072 * 60 * 0.6 + cam.vPhi * 0.4;
+      markUsed();
+    }
+  } else if (gesture.kind === 'pan') {
+    gesture.moved = true; panBy(dx, dy);
+  }
+});
+function endPointer(e) {
+  const p = pointers.get(e.pointerId);
+  pointers.delete(e.pointerId);
+  try { stage.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  if (!p) return;
+  if (pointers.size === 1 && gesture && gesture.kind === 'pinch') { gesture = null; return; }
+  if (pointers.size > 0) return;
+  const g = gesture; gesture = null;
+  if (!g) return;
+  if (g.kind === 'node') {
+    if (g.moved) endDrag(g.id);
+    else if (e.type === 'pointerup') tapNode(g.id, e);
+  } else if (g.kind === 'orbit' && !g.moved && e.type === 'pointerup') {
+    if (mode === 'link') { mode = null; buildRing(); paintPills(); }
+    else if (!pickerEl.hidden) closePicker();
+    else deselect();
+  }
+}
+stage.addEventListener('pointerup', endPointer);
+stage.addEventListener('pointercancel', endPointer);
+stage.addEventListener('lostpointercapture', (e) => { if (pointers.has(e.pointerId)) endPointer(e); });
+stage.addEventListener('wheel', (e) => {
+  e.preventDefault(); lastInput = clock.t;
+  const k = e.deltaMode === 1 ? 16 : 1;
+  zoomBy(Math.exp(clamp(e.deltaY * k, -240, 240) * (e.ctrlKey ? 0.01 : 0.0016)));
+}, { passive: false });
+
+function zoomBy(f) { cam.gDist = clamp(cam.gDist * f, 4.5, fitDist() * 3); fitted = false; markUsed(); }
+function panBy(dx, dy) {
+  const s = (2 * Math.tan(camera.fov * Math.PI / 360) * cam.dist) / H;
+  const right = tmpV.set(1, 0, 0).applyQuaternion(camera.quaternion), up = tmpV2.set(0, 1, 0).applyQuaternion(camera.quaternion);
+  const lim = 30;
+  cam.gtx = clamp(cam.gtx + (-right.x * dx + up.x * dy) * s, -lim, lim);
+  cam.gty = clamp(cam.gty + (-right.y * dx + up.y * dy) * s, -lim, lim);
+  cam.gtz = clamp(cam.gtz + (-right.z * dx + up.z * dy) * s, -lim, lim);
+  cam.tx = cam.gtx; cam.ty = cam.gty; cam.tz = cam.gtz; fitted = false; markUsed();
+}
+let pinch = null;
+function startPinch() {
+  const [a, b] = [...pointers.values()];
+  pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+  if (gesture && gesture.kind === 'node' && gesture.moved) endDrag(gesture.id);
+  gesture = { kind: 'pinch', moved: true };
+}
+function updatePinch() {
+  const [a, b] = [...pointers.values()];
+  const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+  if (pinch && d > 8) {
+    const f = pinch.d / d; cam.gDist = clamp(cam.gDist * f, 4.5, fitDist() * 3); cam.dist = cam.gDist; fitted = false;
+    panBy(cx - pinch.cx, cy - pinch.cy);
+  }
+  pinch = { d, cx, cy };
+}
+
+function tapNode(id, e) {
+  const now = performance.now();
+  const dbl = lastTap.id === id && now - lastTap.t < 380 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24;
+  lastTap = { id, t: now, x: e.clientX, y: e.clientY };
+  if (mode === 'link' && id !== selId) { toggleLinkTo(selId, id); mode = null; buildRing(); paintPills(); return; }
+  if (dbl) { select(id, { quiet: true }); requestEdit(id); return; }
+  if (id === selId) { const sv = vis.get(id); if (sv && !RM) sv.sv += 3; if (mode === 'color') { mode = null; buildRing(); } else if (mode === 'link') { mode = null; buildRing(); paintPills(); } return; }
+  select(id);
+}
+// Focusing a field must happen inside a click on iOS, so a double tap asks for the edit and the click delivers it.
+let pendingEdit = null;
+function requestEdit(id) {
+  pendingEdit = id;
+  setTimeout(() => { if (pendingEdit === id) { pendingEdit = null; startEdit(id, { selectAll: true }); } }, 160);
+}
+stage.addEventListener('click', () => { if (pendingEdit) { const id = pendingEdit; pendingEdit = null; startEdit(id, { selectAll: true }); } });
+let dragOffset = null, dragSnap = null;
+function beginDrag(id, e) {
+  const b = Sim.body(sim, id); if (!b) return;
+  endEdit(true); closePicker();
+  gesture.moved = true; dragSnap = snapshot();
+  const anchor = localToWorld(b);
+  const pl = pointerToLocal(e.clientX, e.clientY, anchor);
+  dragOffset = pl ? [b.x - pl.x, b.y - pl.y, b.z - pl.z] : [0, 0, 0];
+  dragInfo = { id, anchor, t: performance.now() };
+  Sim.grab(sim, id);
+  const v = vis.get(id); if (v) { v.sv += RM ? 0 : 3; }
+  stage.classList.add('grabbing'); ringEl.classList.add('hidden'); markUsed();
+}
+function moveDrag(e) {
+  if (!dragInfo) return;
+  const pl = pointerToLocal(e.clientX, e.clientY, dragInfo.anchor);
+  if (!pl) return;
+  const now = performance.now(); const dt = Math.min(0.05, (now - dragInfo.t) / 1000); dragInfo.t = now;
+  Sim.dragTo(sim, dragInfo.id, [pl.x + dragOffset[0], pl.y + dragOffset[1], pl.z + dragOffset[2]], dt || 1 / 60);
+}
+function endDrag(id) {
+  Sim.release(sim, id);
+  stage.classList.remove('grabbing');
+  if (dragSnap) { History.push(hist, dragSnap); updateButtons(); dragSnap = null; }
+  dragInfo = null; touchSave(600);
+  if (selId) buildRing();
+}
+
+/* ======================= keyboard ======================= */
+window.addEventListener('keydown', (e) => {
+  const t = e.target;
+  if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')) return;
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); return; }
+  if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+  if (mod || e.altKey) return;
+  lastInput = clock.t;
+  const onControl = t && t.closest && t.closest('button');
+  if (onControl) { if (e.key === 'Escape') { if (!pickerEl.hidden) closePicker(); else if (mode) { mode = null; buildRing(); paintPills(); } else deselect(); } return; }
+  switch (e.key) {
+    case 'Tab':
+      if (e.shiftKey || !selId) return; // with nothing selected, Tab keeps its normal job of moving focus
+      e.preventDefault(); addChildTo(selId);
+      break;
+    case 'Enter': case ' ':
+      if (selId) { if (e.key === 'Enter') { e.preventDefault(); addSiblingOf(selId); } }
+      else if (state.nodes.length) { e.preventDefault(); select(Ops.rootOf(state).id); }
+      break;
+    case 'F2':
+      if (selId) { e.preventDefault(); startEdit(selId, { selectAll: true }); }
+      break;
+    case 'Delete': case 'Backspace':
+      if (selId) { e.preventDefault(); deleteNode(selId); }
+      break;
+    case 'ArrowLeft': case 'ArrowRight': case 'ArrowUp': case 'ArrowDown': {
+      e.preventDefault();
+      const dx = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0, dy = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+      if (selId) moveSelection(dx, dy);
+      else { cam.vTheta = -dx * 1.4; cam.vPhi = -dy * 1.4; markUsed(); }
+      break;
+    }
+    case 'Escape':
+      if (!pickerEl.hidden) closePicker();
+      else if (mode) { mode = null; buildRing(); paintPills(); }
+      else deselect();
+      break;
+  }
+});
+// arrow keys walk the selection to the nearest atom in that direction on screen
+function moveSelection(dx, dy) {
+  const cur = vis.get(selId); if (!cur) return;
+  let best = null, bestScore = Infinity;
+  for (const n of state.nodes) {
+    if (n.id === selId) continue;
+    const v = vis.get(n.id); if (!v || !v.scr.on) continue;
+    const vx = v.scr.x - cur.scr.x, vy = v.scr.y - cur.scr.y, d = Math.hypot(vx, vy);
+    if (d < 1) continue;
+    const c = (vx * dx + vy * dy) / d;
+    if (c < 0.45) continue;
+    const score = d * (2 - c);
+    if (score < bestScore) { bestScore = score; best = n.id; }
+  }
+  if (best) select(best);
+}
+$('bUndo').addEventListener('click', undo);
+$('bRedo').addEventListener('click', redo);
+$('bHome').addEventListener('click', () => { boundR = Math.max(boundR, Sim.bounds(sim)); fitView(false); markUsed(); });
+$('bNew').addEventListener('click', newMap);
+// give the tray buttons a physical press even when touch swallows :active
+document.querySelectorAll('.btn').forEach((b) => {
+  b.addEventListener('pointerdown', () => b.classList.add('down'));
+  ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach((t) => b.addEventListener(t, () => b.classList.remove('down')));
+});
+
+/* keep the label being edited above the on-screen keyboard */
+function keyboardShift() {
+  const vv = window.visualViewport;
+  if (!edit || !vv) { view.gsx = 0; view.gsy = baseShiftY(); return; }
+  const v = vis.get(edit.id); if (!v) return;
+  const covered = window.innerHeight - vv.height - vv.offsetTop;
+  if (covered < 120) { view.gsx = 0; view.gsy = baseShiftY(); return; }
+  const want = vv.offsetTop + Math.max(80, vv.height * 0.34);
+  const current = v.scr.y - view.sy;
+  view.gsy = want - current;
+}
+if (window.visualViewport) { window.visualViewport.addEventListener('resize', keyboardShift); window.visualViewport.addEventListener('scroll', keyboardShift); }
+
+function ensureVisible(id) {
+  setTimeout(() => {
+    const v = vis.get(id); if (!v) return;
+    const m = 56;
+    if (v.scr.x < m || v.scr.x > W - m || v.scr.y < m + 40 || v.scr.y > H - 150) { boundR = Math.max(boundR, Sim.bounds(sim)); fitView(false); }
+  }, 120);
+}
+
+/* ======================= per-frame update ======================= */
+const UPL = new THREE.Vector3(), toCam = new THREE.Vector3(), LIFTV = new THREE.Vector3(), camLocal = new THREE.Vector3();
+// A lifted atom rises a little and comes toward the viewer, so it is never hidden behind its neighbours.
+function computeLift() {
+  UPL.set(0, 1, 0).applyQuaternion(tmpQ.copy(model.quaternion).invert());
+  camLocal.copy(camera.position); model.worldToLocal(camLocal).normalize();
+  LIFTV.copy(UPL).multiplyScalar(0.25).addScaledVector(camLocal, 0.9);
+}
+const spring = (v, vel, target, k, c, dt) => { const a = k * (target - v) - c * vel; return [v + (vel + a * dt) * dt, vel + a * dt]; };
+const PX = new Float32Array(CAP), PY = new Float32Array(CAP), PZ = new Float32Array(CAP), PR = new Float32Array(CAP);
+const tmpC = new THREE.Color();
+const palCol = PALETTE.map((p) => new THREE.Color(p.hex));
+const palDark = PALETTE.map((p) => new THREE.Color(mixHex(p.hex, '#1a0510', .55)));
+let wasAsleep = true;
+
+function writeScale(a, o, x, y, z, s) {
+  a[o] = s; a[o + 1] = 0; a[o + 2] = 0; a[o + 3] = 0; a[o + 4] = 0; a[o + 5] = s; a[o + 6] = 0; a[o + 7] = 0;
+  a[o + 8] = 0; a[o + 9] = 0; a[o + 10] = s; a[o + 11] = 0; a[o + 12] = x; a[o + 13] = y; a[o + 14] = z; a[o + 15] = 1;
+}
+function writeCols(a, o, ux, uy, uz, vx, vy, vz, wx, wy, wz, x, y, z) {
+  a[o] = ux; a[o + 1] = uy; a[o + 2] = uz; a[o + 3] = 0; a[o + 4] = vx; a[o + 5] = vy; a[o + 6] = vz; a[o + 7] = 0;
+  a[o + 8] = wx; a[o + 9] = wy; a[o + 10] = wz; a[o + 11] = 0; a[o + 12] = x; a[o + 13] = y; a[o + 14] = z; a[o + 15] = 1;
+}
+const U = [0, 0, 0];
+// unit vector perpendicular to n, stored in U
+function perp(nx, ny, nz) {
+  let rx = 0, ry = 1, rz = 0; if (Math.abs(ny) > 0.95) { rx = 1; ry = 0; }
+  let ux = ry * nz - rz * ny, uy = rz * nx - rx * nz, uz = rx * ny - ry * nx;
+  const l = Math.hypot(ux, uy, uz) || 1; U[0] = ux / l; U[1] = uy / l; U[2] = uz / l;
+}
+function setRod(mesh, k, ax, ay, az, bx, by, bz, rad) {
+  const dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.hypot(dx, dy, dz);
+  const a = mesh.instanceMatrix.array, o = k * 16;
+  if (len < 1e-4) { writeScale(a, o, ax, ay, az, 0); return; }
+  const nx = dx / len, ny = dy / len, nz = dz / len;
+  perp(nx, ny, nz);
+  const ux = U[0], uy = U[1], uz = U[2];
+  const wx = uy * nz - uz * ny, wy = uz * nx - ux * nz, wz = ux * ny - uy * nx;
+  writeCols(a, o, ux * rad, uy * rad, uz * rad, nx * len, ny * len, nz * len, wx * rad, wy * rad, wz * rad, (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
+}
+function setSocket(k, cx, cy, cz, nx, ny, nz, s, ci) {
+  const a = sockets.instanceMatrix.array, o = k * 16;
+  perp(nx, ny, nz);
+  const ux = U[0], uy = U[1], uz = U[2];
+  const wx = ny * uz - nz * uy, wy = nz * ux - nx * uz, wz = nx * uy - ny * ux; // n x u
+  writeCols(a, o, ux * s, uy * s, uz * s, wx * s, wy * s, wz * s, nx * s, ny * s, nz * s, cx, cy, cz);
+  const col = palDark[ci]; const c = sockets.instanceColor.array; c[k * 3] = col.r; c[k * 3 + 1] = col.g; c[k * 3 + 2] = col.b;
+}
+
+function frameUpdate(dt) {
+  clock.t += dt;
+  // camera easing + inertia
+  if (!gesture || gesture.kind !== 'orbit') {
+    if (Math.abs(cam.vTheta) > 1e-4 || Math.abs(cam.vPhi) > 1e-4) {
+      cam.theta += cam.vTheta * dt; cam.phi = clamp(cam.phi + cam.vPhi * dt, 0.12, Math.PI - 0.12);
+      const f = Math.exp(-3.4 * dt); cam.vTheta *= f; cam.vPhi *= f;
+    }
+  }
+  const ez = 1 - Math.exp(-dt * (RM ? 30 : 7));
+  cam.dist += (cam.gDist - cam.dist) * ez;
+  if (!(gesture && (gesture.kind === 'pan' || gesture.kind === 'pinch'))) {
+    cam.tx += (cam.gtx - cam.tx) * ez; cam.ty += (cam.gty - cam.ty) * ez; cam.tz += (cam.gtz - cam.tz) * ez;
+  }
+  view.sx += (view.gsx - view.sx) * ez; view.sy += (view.gsy - view.sy) * ez;
+  applyCamera();
+
+  // physics
+  Sim.advance(sim, dt);
+  const asleep = sim.asleep;
+  if (asleep && !wasAsleep) { Sim.writeTo(sim, state); touchSave(80); }
+  wasAsleep = asleep;
+  if (asleep) { /* writes are idempotent; nothing moves */ }
+
+  // ambient tumble: only when at rest and nobody is touching it
+  const idle = clock.t - lastInput;
+  const calm = asleep || sim.awakeT > 2.4;
+  const want = !RM && calm && !selId && !edit && !dragInfo && !mode && pickerEl.hidden && idle > 2.2 && pointers.size === 0 ? 1 : 0;
+  tumbleAmt += (want - tumbleAmt) * (1 - Math.exp(-dt * (want ? 1.2 : 7)));
+  if (tumbleAmt > 0.001) { tmpQ.setFromAxisAngle(TUMBLE_AXIS, 0.14 * tumbleAmt * dt); model.quaternion.premultiply(tmpQ); }
+  model.updateMatrixWorld(true);
+  computeLift();
+
+  // visual springs + render positions
+  const nodes = state.nodes; const idx = new Map();
+  let k = 0;
+  for (const n of nodes) {
+    const v = vis.get(n.id), b = Sim.body(sim, n.id);
+    if (!v || !b) continue;
+    if (v.delay > 0) { v.delay -= dt; } else {
+      const kS = RM ? 120 : 250, cS = RM ? 2 * Math.sqrt(120) : 15;
+      [v.s, v.sv] = spring(v.s, v.sv, 1, kS, cS, dt);
+      if (v.s < 0) { v.s = 0; v.sv = Math.max(0, v.sv); }
+    }
+    [v.rd, v.rv] = spring(v.rd, v.rv, v.target, 170, RM ? 26 : 16, dt);
+    const liftT = (n.id === selId || (dragInfo && dragInfo.id === n.id)) ? 1 : 0;
+    [v.lift, v.lv] = spring(v.lift, v.lv, liftT, 190, RM ? 28 : 17, dt);
+    if (n.id === selId) [v.ringS, v.ringV] = spring(v.ringS, v.ringV, 1, 210, RM ? 28 : 14, dt);
+    v.colorIdx = n.color;
+    const lift = v.lift;
+    PX[k] = b.x + LIFTV.x * lift; PY[k] = b.y + LIFTV.y * lift; PZ[k] = b.z + LIFTV.z * lift;
+    PR[k] = Math.max(0, v.rd * v.s * (1 + 0.09 * v.lift));
+    idx.set(n.id, k);
+    k++;
+  }
+  const count = k;
+  // spheres
+  const sm = spheres.instanceMatrix.array, sc = spheres.instanceColor.array;
+  k = 0;
+  for (const n of nodes) {
+    const i = idx.get(n.id); if (i === undefined) continue;
+    writeScale(sm, k * 16, PX[i], PY[i], PZ[i], Math.max(PR[i], 0.0001));
+    const col = palCol[n.color]; sc[k * 3] = col.r; sc[k * 3 + 1] = col.g; sc[k * 3 + 2] = col.b; k++;
+  }
+  // ghosts: atoms popping off
+  for (let gi = ghosts.length - 1; gi >= 0; gi--) {
+    const g = ghosts[gi]; g.t += dt;
+    if (g.t > 0.7 || k >= CAP - 1) { ghosts.splice(gi, 1); continue; }
+    g.vy -= 9 * dt; const f = Math.exp(-1.1 * dt); g.vx *= f; g.vz *= f;
+    g.x += g.vx * dt; g.y += g.vy * dt; g.z += g.vz * dt;
+    const s = g.r * Math.pow(Math.max(0, 1 - g.t / 0.7), 0.8) * (1 + 0.15 * Math.sin(g.t * 9));
+    writeScale(sm, k * 16, g.x, g.y, g.z, Math.max(s, 0.0001));
+    const col = palCol[g.c]; sc[k * 3] = col.r; sc[k * 3 + 1] = col.g; sc[k * 3 + 2] = col.b; k++;
+  }
+  spheres.count = k; spheres.instanceMatrix.needsUpdate = true; spheres.instanceColor.needsUpdate = true;
+
+  // bonds
+  let rc = 0, lc = 0, sk = 0;
+  const rm = rods.instanceMatrix.array, lm = linkRods.instanceMatrix.array;
+  for (const n of nodes) {
+    if (n.parent === null) continue;
+    const a = idx.get(n.id), b = idx.get(n.parent); if (a === undefined || b === undefined) continue;
+    const dx = PX[b] - PX[a], dy = PY[b] - PY[a], dz = PZ[b] - PZ[a], len = Math.hypot(dx, dy, dz) || 1;
+    const nx = dx / len, ny = dy / len, nz = dz / len;
+    const ra = PR[a], rb = PR[b];
+    const grow = Math.min(1, Math.min(vis.get(n.id).s, vis.get(n.parent).s) * 2.2);
+    const gap = Math.max(0.02, len - ra - rb);
+    const rest = Ops.restLen(radii.get(n.id), radii.get(n.parent)) - radii.get(n.id) - radii.get(n.parent);
+    const thick = 0.1 * clamp(Math.sqrt(rest / gap), 0.72, 1.18) * grow;
+    setRod(rods, rc++, PX[a] + nx * (ra - 0.06), PY[a] + ny * (ra - 0.06), PZ[a] + nz * (ra - 0.06), PX[b] - nx * (rb - 0.06), PY[b] - ny * (rb - 0.06), PZ[b] - nz * (rb - 0.06), thick);
+    if (ra > 0.12 && sk < CAP * 2 - 1) setSocket(sk++, PX[a] + nx * ra * 0.99, PY[a] + ny * ra * 0.99, PZ[a] + nz * ra * 0.99, nx, ny, nz, Math.min(1, ra * 1.6) * grow, n.color);
+    if (rb > 0.12 && sk < CAP * 2 - 1) setSocket(sk++, PX[b] - nx * rb * 0.99, PY[b] - ny * rb * 0.99, PZ[b] - nz * rb * 0.99, -nx, -ny, -nz, Math.min(1, rb * 1.6) * grow, nodeOf(n.parent).color);
+  }
+  for (const [x, y] of state.links) {
+    const a = idx.get(x), b = idx.get(y); if (a === undefined || b === undefined) continue;
+    const dx = PX[b] - PX[a], dy = PY[b] - PY[a], dz = PZ[b] - PZ[a], len = Math.hypot(dx, dy, dz) || 1;
+    const nx = dx / len, ny = dy / len, nz = dz / len; perp(nx, ny, nz);
+    const ra = PR[a], rb = PR[b], off = 0.11;
+    if (Math.min(vis.get(x).s, vis.get(y).s) < 0.5) continue;
+    for (const sgn of [-1, 1]) {
+      const ox = U[0] * off * sgn, oy = U[1] * off * sgn, oz = U[2] * off * sgn;
+      setRod(linkRods, lc++, PX[a] + nx * (ra - 0.05) + ox, PY[a] + ny * (ra - 0.05) + oy, PZ[a] + nz * (ra - 0.05) + oz,
+        PX[b] - nx * (rb - 0.05) + ox, PY[b] - ny * (rb - 0.05) + oy, PZ[b] - nz * (rb - 0.05) + oz, 0.046);
+      if (sk < CAP * 2 - 2) {
+        setSocket(sk++, PX[a] + nx * ra * 0.985 + ox, PY[a] + ny * ra * 0.985 + oy, PZ[a] + nz * ra * 0.985 + oz, nx, ny, nz, 0.5, nodeOf(x).color);
+        setSocket(sk++, PX[b] - nx * rb * 0.985 + ox, PY[b] - ny * rb * 0.985 + oy, PZ[b] - nz * rb * 0.985 + oz, -nx, -ny, -nz, 0.5, nodeOf(y).color);
+      }
+    }
+  }
+  rods.count = rc; linkRods.count = lc; sockets.count = sk;
+  rods.instanceMatrix.needsUpdate = linkRods.instanceMatrix.needsUpdate = sockets.instanceMatrix.needsUpdate = sockets.instanceColor.needsUpdate = true;
+
+  // bounds + floor + shadow camera
+  let R = 0;
+  for (let i = 0; i < count; i++) R = Math.max(R, Math.hypot(PX[i], PY[i], PZ[i]) + PR[i]);
+  boundR += (Math.max(R, 1.5) - boundR) * (1 - Math.exp(-dt * 3));
+  floorY = -(boundR + 1.0);
+  floor.position.y = floorY;
+  const sh = key.shadow.camera, ext = boundR + 3;
+  if (Math.abs(sh.right - ext) > 0.2) { sh.left = -ext; sh.right = ext; sh.top = ext; sh.bottom = -ext; sh.near = 1; sh.far = 90; sh.updateProjectionMatrix(); }
+
+  // emoji decals + selection ring (world space)
+  camera.getWorldPosition(tmpV2);
+  for (const n of nodes) {
+    const v = vis.get(n.id), i = idx.get(n.id); if (!v || i === undefined) continue;
+    if (v.sprite) {
+      tmpV.set(PX[i], PY[i], PZ[i]).applyMatrix4(model.matrixWorld);
+      const r = PR[i];
+      toCam.copy(tmpV2).sub(tmpV).normalize();
+      v.sprite.position.copy(tmpV).addScaledVector(toCam, r * 1.03);
+      const sz = r * 1.22; v.sprite.scale.set(sz, sz, 1); v.sprite.visible = r > 0.05;
+    }
+  }
+  const sv = selId && vis.get(selId);
+  if (sv && idx.has(selId) && !dragInfo && !edit) {
+    const i = idx.get(selId);
+    tmpV.set(PX[i], PY[i], PZ[i]).applyMatrix4(model.matrixWorld);
+    selRing.position.copy(tmpV);
+    selRing.quaternion.copy(camera.quaternion); selRing.rotateX(1.05);
+    const rs = PR[i] * 1.5 * Math.max(0.001, sv.ringS);
+    selRing.scale.set(rs, rs, rs); selRing.visible = sv.ringS > 0.02;
+  } else if (sv && dragInfo && dragInfo.id === selId && idx.has(selId)) {
+    selRing.visible = false;
+  } else selRing.visible = false;
+}
+
+function projectAll() {
+  const ps = H / (2 * Math.tan(camera.fov * Math.PI / 360));
+  for (const n of state.nodes) {
+    const v = vis.get(n.id), b = Sim.body(sim, n.id); if (!v || !b) continue;
+    tmpV.set(b.x, b.y, b.z).addScaledVector(LIFTV, v.lift).applyMatrix4(model.matrixWorld);
+    tmpV2.copy(tmpV).applyMatrix4(camera.matrixWorldInverse);
+    const d = -tmpV2.z;
+    tmpV.project(camera);
+    const r = Math.max(0, v.rd * v.s * (1 + 0.09 * v.lift));
+    v.scr.x = (tmpV.x * 0.5 + 0.5) * W; v.scr.y = (-tmpV.y * 0.5 + 0.5) * H; v.scr.d = d; v.scr.r = r * ps / Math.max(d, 0.1); v.scr.on = d > 0.6 && v.s > 0.15;
+  }
+}
+
+const placed = [];
+function overlay(dt) {
+  projectAll();
+  const refD = cam.dist;
+  const list = [];
+  for (const n of state.nodes) {
+    const v = vis.get(n.id); if (!v) continue;
+    const el = v.el, sc = v.scr;
+    if (!sc.on) { if (v.shown) { el.style.visibility = 'hidden'; v.shown = false; } continue; }
+    if (!v.shown) { el.style.visibility = 'visible'; v.shown = true; }
+    if (v.measure) { v.pw = el.offsetWidth; v.ph = el.offsetHeight; v.measure = false; }
+    let s = clamp(Math.pow(refD / sc.d, 0.5), 0.9, 1.25);
+    if (edit && edit.id === n.id) s = 1.12;
+    s *= Math.min(1, v.s * 1.4);
+    v.ps = s;
+    { const hw = v.pw * s / 2 + 6; v.px = W > hw * 2 ? clamp(sc.x, hw, W - hw) : sc.x; }
+    v.py = Math.max(6, sc.y + sc.r * 0.8 - 7 * s);
+    v.prio = (n.id === selId || (edit && edit.id === n.id)) ? -1e6 : (n.parent === null ? -5e5 : sc.d);
+    list.push(v);
+  }
+  // keep tags legible: nearer tags win, a tag that would sit on top of another slides down a little
+  list.sort((a, b) => a.prio - b.prio);
+  placed.length = 0;
+  const k = 1 - Math.exp(-(dt || 0.016) * 12);
+  for (const v of list) {
+    const w = v.pw * v.ps, h = v.ph * v.ps, x0 = v.px - w / 2, x1 = v.px + w / 2;
+    let target = 0; const maxShift = 56 * v.ps;
+    if (v.prio > -1e6) {
+      for (let pass = 0; pass < 3; pass++) {
+        let hit = false;
+        for (const r of placed) {
+          const y0 = v.py + target;
+          if (x0 < r.x1 - 3 && x1 > r.x0 + 3 && y0 < r.y1 - 3 && y0 + h > r.y0 + 3) { target = r.y1 - v.py + 2; hit = true; }
+        }
+        if (!hit) break;
+      }
+      target = Math.min(target, maxShift);
+    }
+    v.dy = (v.dy || 0) + (target - (v.dy || 0)) * k;
+    placed.push({ x0, x1, y0: v.py + v.dy, y1: v.py + v.dy + h });
+  }
+  for (const n of state.nodes) {
+    const v = vis.get(n.id); if (!v || !v.shown) continue;
+    const el = v.el;
+    const x = v.px, y = v.py + (v.dy || 0), s = v.ps;
+    const op = Math.min(1, v.s * 2.5);
+    const key = (x | 0) + ',' + ((y * 4) | 0) + ',' + ((s * 200) | 0);
+    if (key !== v.key) { v.key = key; el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translateX(-50%) scale(' + s.toFixed(3) + ')'; }
+    { const os = op >= 1 ? '1' : op.toFixed(2); if (v.os !== os) { v.os = os; el.style.opacity = os; } }
+    const zi = Math.max(1, Math.round(900 - v.scr.d * 10)) + (n.id === selId ? 500 : 0) + (edit && edit.id === n.id ? 600 : 0) + (n.parent === null ? 120 : 0);
+    if (zi !== v.zi) { v.zi = zi; el.style.zIndex = zi; }
+  }
+  layoutRing();
+  if (edit) keyboardShift();
+}
+
+function layoutRing() {
+  if (!selId || !parts.length || ringEl.classList.contains('hidden')) return;
+  const v = vis.get(selId); if (!v || !v.scr.on) return;
+  const sc = v.scr; const n = parts.length;
+  const cx = sc.x, cy = sc.y;
+  ringEl.style.transform = 'translate3d(' + cx.toFixed(1) + 'px,' + cy.toFixed(1) + 'px,0)';
+  const Ry = Math.max(sc.r * 1.18 + 38, 74);
+  const pillHalf = (v.pw * (v.ps || 1)) / 2;
+  const Rx = Math.max(Ry * 1.08, 80);
+  const span = n > 5 ? 100 : 86; const step = n > 1 ? (2 * span) / (n - 1) : 0;
+  const pillTop = sc.r * 0.8 - 9, pillBot = pillTop + v.ph * 1.15 + 10;
+  parts.forEach((p, i) => {
+    const th = (-span + i * step + (RM ? 0 : 2.6 * Math.sin(clock.t * 1.4 + i * 1.7))) * Math.PI / 180;
+    let ox = Rx * Math.sin(th), oy = -Ry * Math.cos(th);
+    // keep clear of the tag that hangs under the atom
+    if (oy + 24 > pillTop && oy - 24 < pillBot && Math.abs(ox) < pillHalf + 30) ox = Math.sign(ox || 1) * (pillHalf + 30);
+    // keep inside the screen
+    ox = clamp(cx + ox, 30, W - 30) - cx; oy = clamp(cy + oy, 30, H - 120) - cy;
+    if (Math.abs((p.ox ?? 1e9) - ox) > 0.3 || Math.abs((p.oy ?? 1e9) - oy) > 0.3) { p.ox = ox; p.oy = oy; p.el.style.setProperty('--ox', ox.toFixed(1) + 'px'); p.el.style.setProperty('--oy', oy.toFixed(1) + 'px'); }
+  });
+}
+
+/* ======================= main loop ======================= */
+let last = performance.now();
+// If a slow phone cannot hold the frame rate, quietly lower the render resolution instead of stuttering.
+let pr = Math.min(window.devicePixelRatio || 1, 2), slow = 0, frames = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  const raw = (now - last) / 1000;
+  const dt = Math.min(raw, 0.05); last = now;
+  if (!document.hidden && raw < 0.5) { slow += raw; frames++; if (frames === 90) { if (slow / frames > 0.024 && pr > 1) { pr = Math.max(1, pr - 0.34); renderer.setPixelRatio(pr); renderer.setSize(W, H, false); } slow = 0; frames = 0; } }
+  frameUpdate(dt);
+  key.target.position.set(0, 0, 0);
+  renderer.render(scene, camera);
+  overlay(dt);
+}
+
+/* ======================= boot ======================= */
+// Saved positions from some other scale (or hand-edited) would snap violently on the first touch: relay those out once.
+function layoutLooksWrong(s) {
+  const R = Ops.radii(s), m = Ops.byId(s); let err = 0, n = 0;
+  for (const nd of s.nodes) {
+    if (nd.parent === null) continue;
+    const p = m.get(nd.parent), L = Ops.restLen(R.get(nd.id), R.get(p.id));
+    err += Math.abs(Math.hypot(nd.pos[0] - p.pos[0], nd.pos[1] - p.pos[1], nd.pos[2] - p.pos[2]) - L) / L; n++;
+  }
+  return n > 0 && err / n > 0.4;
+}
+function boot() {
+  let loaded = null;
+  const raw = store.get();
+  if (raw) loaded = Ops.parse(raw);
+  let restored = false;
+  if (loaded) {
+    state = loaded.state; restored = true;
+    if (loaded.needsLayout || layoutLooksWrong(state)) state = Layout.settle(Layout.seed(state), 40);
+  } else {
+    state = Ops.clone(SAMPLE);
+  }
+  usedOnce = restored; if (restored) noteEl.classList.add('off');
+  syncAll({ silentRemove: true });
+  sim.asleep = true;
+  boundR = Math.max(1.5, Sim.bounds(sim));
+  resize();
+  // intro: atoms snap together outward from the root, like building a kit
+  if (!RM) {
+    const depth = new Map(); const root = Ops.rootOf(state);
+    const kids = new Map(); for (const n of state.nodes) if (n.parent) { if (!kids.has(n.parent)) kids.set(n.parent, []); kids.get(n.parent).push(n.id); }
+    const q = [[root.id, 0]]; let order = 0;
+    const base = restored ? 0.06 : 0.16;
+    while (q.length) { const [id, d] = q.shift(); depth.set(id, d); const v = vis.get(id); v.s = 0; v.delay = 0.04 + d * base + (order % 5) * (restored ? 0.01 : 0.03); order++; for (const c of kids.get(id) || []) q.push([c, d + 1]); }
+  }
+  lastInput = -10;
+  fitView(true);
+  cam.theta = 0.6; cam.phi = 1.12;
+  updateButtons(); paintPills(); buildRing();
+  window.__molReady = true; $('fail').hidden = true;
+  requestAnimationFrame((t) => { last = t; requestAnimationFrame(loop); });
+}
+window.addEventListener('pagehide', () => { try { save(); } catch (e) { /* ignore */ } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { try { save(); } catch (e) { /* ignore */ } } });
+window.__mol = { get state() { return state; }, sim, vis, Ops, select, addChildTo, deleteNode, undo, redo, startEdit, endEdit, pickNode, hist,
+  screenOf: (id) => { const v = vis.get(id); return v ? { x: v.scr.x, y: v.scr.y, r: v.scr.r } : null; } };
+boot();
+</script>
+</body>
+</html>

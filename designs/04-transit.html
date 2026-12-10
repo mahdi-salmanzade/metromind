@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D mind map: transit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+:root{
+  --ink:#0A0D14;
+  --ground:#FFFFFF;
+  --hair:#D5DBE6;
+  --wash:#EEF2F8;
+  --red:#E4262D; --blue:#0B6FD6; --yellow:#FFC600; --green:#00A859; --violet:#8A3FCF; --orange:#FF7F11;
+  --focus-light:#0B6FD6;
+  --focus-dark:#FFC600;
+  --strip:60px;
+  --label:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --sign:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0;height:100%;background:var(--ground);overflow:hidden;overscroll-behavior:none}
+body{
+  font-family:var(--label);color:var(--ink);
+  -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;
+  -webkit-user-select:none;user-select:none;touch-action:none;
+}
+::selection{background:var(--yellow);color:var(--ink)}
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+svg.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none;background:var(--ground)}
+#stage:focus-visible{outline:3px solid var(--focus-light);outline-offset:-3px}
+#stage.over-node{cursor:pointer}
+#stage.dragging{cursor:grabbing}
+#stage.linking{cursor:crosshair}
+
+/* platform-edge sign strip */
+.strip{
+  position:fixed;z-index:6;left:0;top:0;bottom:0;width:var(--strip);
+  background:var(--ink);display:flex;flex-direction:column;align-items:center;
+  padding:12px 0;gap:0;
+}
+.strip::after{content:"";position:absolute;inset:4px;border:1.5px solid rgba(255,255,255,.85);border-radius:10px;pointer-events:none}
+.sbtn{
+  position:relative;z-index:1;width:48px;height:52px;display:grid;place-items:center;
+  color:#fff;background:transparent;border:0;border-radius:8px;cursor:pointer;padding:0;
+  transition:background-color .15s cubic-bezier(.16,1,.3,1),transform .15s cubic-bezier(.16,1,.3,1),opacity .15s;
+}
+.sbtn + .sbtn{border-top:1px solid rgba(255,255,255,.22);border-radius:0 0 8px 8px}
+.sbtn:hover{background:#222836}
+.sbtn:active{transform:scale(.92)}
+.sbtn:focus-visible{outline:3px solid var(--focus-dark);outline-offset:-3px}
+.sbtn[aria-disabled="true"]{cursor:default}
+.sbtn[aria-disabled="true"] svg{opacity:.36}
+.sbtn[aria-disabled="true"]:hover{background:transparent}
+.sbtn[aria-disabled="true"]:active{transform:none}
+
+/* line legend */
+.legend{
+  position:fixed;z-index:5;top:16px;right:16px;width:240px;max-height:calc(100% - 32px);
+  background:var(--ground);border:2px solid var(--ink);border-radius:10px;overflow:hidden;
+  display:flex;flex-direction:column;
+}
+.legend h2{
+  margin:0;padding:7px 12px 6px;background:var(--ink);color:#fff;
+  font:700 15px/1 var(--sign);letter-spacing:.09em;text-transform:uppercase;
+}
+.legend ul{list-style:none;margin:0;padding:4px;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--ink) transparent}
+.legend li{margin:0}
+.lbtn{
+  display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;
+  background:transparent;border:0;border-radius:6px;cursor:pointer;color:var(--ink);
+  font:600 17px/1.15 var(--label);text-align:left;
+  transition:background-color .15s cubic-bezier(.16,1,.3,1);
+}
+.lbtn:hover{background:var(--wash)}
+.lbtn:focus-visible{outline:3px solid var(--focus-light);outline-offset:-3px}
+.lbtn[aria-current="true"]{background:var(--ink);color:#fff}
+.lbtn[aria-current="true"]:focus-visible{outline-color:var(--focus-dark)}
+.lbtn svg{flex:none;width:36px;height:18px}
+.lbtn span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* node actions: round signage pictograms */
+.actions{position:fixed;z-index:7;left:0;top:0;display:flex;gap:6px;will-change:transform}
+.abtn{
+  width:44px;height:44px;border-radius:50%;padding:0;border:0;display:grid;place-items:center;
+  background:var(--ink);color:#fff;cursor:pointer;
+  box-shadow:0 0 0 2px var(--ground),inset 0 0 0 1.5px var(--ink),inset 0 0 0 3px rgba(255,255,255,.8);
+  transition:transform .15s cubic-bezier(.16,1,.3,1),background-color .15s;
+}
+.abtn svg{width:22px;height:22px}
+.abtn:hover{background:#222836}
+.abtn:active{transform:scale(.9)}
+.abtn:focus-visible{outline:3px solid var(--focus-light);outline-offset:3px}
+.abtn.danger{background:var(--red)}
+.abtn.danger:hover{background:#C71C23}
+.abtn[aria-pressed="true"]{background:var(--focus-light)}
+
+.panel{
+  position:fixed;z-index:7;left:0;top:0;padding:8px;background:var(--ground);
+  border:2px solid var(--ink);border-radius:14px;display:grid;gap:6px;will-change:transform;
+}
+.panel.colors{grid-template-columns:repeat(6,44px)}
+.panel.emojis{grid-template-columns:repeat(5,44px)}
+.panel.levels{grid-template-columns:repeat(2,44px)}
+.sw{
+  width:44px;height:44px;border-radius:50%;padding:0;border:3px solid var(--ink);cursor:pointer;
+  transition:transform .15s cubic-bezier(.16,1,.3,1);
+}
+.sw:active{transform:scale(.9)}
+.sw[aria-checked="true"]{box-shadow:0 0 0 3px var(--ground),0 0 0 6px var(--ink)}
+.sw:focus-visible,.eb:focus-visible,.lv:focus-visible{outline:3px solid var(--focus-light);outline-offset:3px}
+.eb{
+  width:44px;height:44px;border-radius:50%;padding:0;cursor:pointer;background:var(--ground);
+  border:2px solid var(--hair);font:24px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+  display:grid;place-items:center;color:var(--ink);transition:transform .15s cubic-bezier(.16,1,.3,1),border-color .15s;
+}
+.eb:hover{border-color:var(--ink)}
+.eb:active{transform:scale(.9)}
+.eb[aria-checked="true"]{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+.eb svg{width:22px;height:22px}
+.lv{
+  width:44px;height:44px;border-radius:50%;padding:0;border:0;cursor:pointer;display:grid;place-items:center;
+  background:var(--ink);color:#fff;transition:transform .15s cubic-bezier(.16,1,.3,1),opacity .15s;
+}
+.lv:active{transform:scale(.9)}
+.lv:disabled{opacity:.3;cursor:default}
+.lv svg{width:22px;height:22px}
+
+/* label editor */
+.edit{
+  position:fixed;z-index:9;display:none;width:236px;height:42px;padding:0 12px;
+  background:var(--ground);color:var(--ink);caret-color:var(--ink);
+  border:2.5px solid var(--ink);border-radius:8px;
+  font:600 17px var(--label);outline:none;-webkit-user-select:text;user-select:text;
+  box-shadow:0 0 0 3px var(--ground),0 0 0 6px var(--focus-light);
+}
+.edit::placeholder{color:#5A6372}
+.edit.on{display:block}
+
+/* signs */
+.sign{
+  position:fixed;z-index:4;left:calc(50% + var(--strip) / 2);bottom:26px;transform:translateX(-50%);
+  background:var(--ink);color:#fff;padding:11px 20px 10px;border-radius:999px;pointer-events:none;
+  font:700 16px/1 var(--sign);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;
+  box-shadow:inset 0 0 0 1.5px var(--ink),inset 0 0 0 3px rgba(255,255,255,.85);
+  transition:opacity .35s cubic-bezier(.16,1,.3,1),transform .35s cubic-bezier(.16,1,.3,1);
+}
+.sign.gone{opacity:0;transform:translateX(-50%) translateY(8px)}
+.sign.top{bottom:auto;top:20px}
+
+@media (max-width:860px){
+  :root{--strip:0px}
+  .strip{
+    top:auto;left:0;right:0;bottom:0;width:auto;height:64px;flex-direction:row;justify-content:space-around;
+    padding:0 10px;
+  }
+  .sbtn{width:64px;height:56px}
+  .sbtn + .sbtn{border-top:0;border-left:1px solid rgba(255,255,255,.22);border-radius:0 8px 8px 0}
+  .legend{
+    top:0;left:0;right:0;width:auto;max-height:none;border-width:0 0 2px 0;border-radius:0;flex-direction:row;align-items:stretch;
+  }
+  .legend h2{display:none}
+  .legend ul{display:flex;gap:4px;overflow-x:auto;overflow-y:hidden;padding:5px 8px;touch-action:pan-x;flex:1}
+  .lbtn{width:auto;flex:none;max-width:68vw;padding:0 12px 0 8px;border:2px solid var(--hair);border-radius:999px;min-height:44px}
+  .lbtn[aria-current="true"]{border-color:var(--ink)}
+  .sign{bottom:84px;left:50%}
+  .sign.top{top:66px;bottom:auto}
+  .panel.colors{grid-template-columns:repeat(6,44px)}
+}
+@media (max-width:860px) and (max-height:520px){
+  .sign{bottom:76px}
+  .sign.top{top:60px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition-duration:.01ms !important}
+}
+</style>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8.5 4.5 4 9l4.5 4.5"/><path d="M4.5 9H15a5 5 0 0 1 0 10h-4"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15.5 4.5 20 9l-4.5 4.5"/><path d="M19.5 9H9a5 5 0 0 0 0 10h4"/></symbol>
+  <symbol id="i-recentre" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.2"/><path d="M12 2.5v4.3M12 17.2v4.3M2.5 12h4.3M17.2 12h4.3"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-new" viewBox="0 0 24 24"><path d="M13.5 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5z"/><path d="M13.5 3v5.5H19"/><path d="M12 12.5v5M9.5 15h5"/></symbol>
+  <symbol id="i-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-rename" viewBox="0 0 24 24"><path d="M4.5 19.5l.9-4.2L15.8 4.9a1.9 1.9 0 0 1 2.7 0l.6.6a1.9 1.9 0 0 1 0 2.7L8.7 18.6z"/><path d="M13.6 7.1l3.3 3.3"/></symbol>
+  <symbol id="i-colour" viewBox="0 0 24 24"><path d="M12 3.2s6.3 6.4 6.3 10.7a6.3 6.3 0 0 1-12.6 0C5.7 9.6 12 3.2 12 3.2z"/></symbol>
+  <symbol id="i-emoji" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M8.6 14.2a4.2 4.2 0 0 0 6.8 0"/><path d="M9 9.6h.01M15 9.6h.01" stroke-width="3"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><circle cx="5.8" cy="18.2" r="2.6"/><circle cx="18.2" cy="5.8" r="2.6"/><path d="M7.8 16.2l8.4-8.4" stroke-dasharray="2.2 2.8"/></symbol>
+  <symbol id="i-level" viewBox="0 0 24 24"><path d="M7.5 9.5 12 5l4.5 4.5"/><path d="M7.5 14.5 12 19l4.5-4.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 14.5 12 8.5l6 6"/><path d="M5 19.5h14"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9.5 12 15.5l6-6"/><path d="M5 4.5h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l.9 12.5h9.2L17.5 7"/><path d="M10 11v5.2M14 11v5.2"/></symbol>
+  <symbol id="i-none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M6.4 17.6 17.6 6.4"/></symbol>
+</svg>
+
+<canvas id="stage" tabindex="0" role="application" aria-label="Transit map of your ideas, drawn in 3D. Arrow keys move between stations. Tab adds a station after the selected one."></canvas>
+
+<nav class="legend" id="legend" aria-labelledby="legendTitle">
+  <h2 id="legendTitle">Lines</h2>
+  <ul id="legendList"></ul>
+</nav>
+
+<div class="strip" id="strip" role="toolbar" aria-label="Map controls">
+  <button class="sbtn" id="bUndo" type="button" aria-label="Undo" title="Undo"><svg class="ic"><use href="#i-undo"/></svg></button>
+  <button class="sbtn" id="bRedo" type="button" aria-label="Redo" title="Redo"><svg class="ic"><use href="#i-redo"/></svg></button>
+  <button class="sbtn" id="bCentre" type="button" aria-label="Recentre view" title="Recentre view"><svg class="ic"><use href="#i-recentre"/></svg></button>
+  <button class="sbtn" id="bNew" type="button" aria-label="New map" title="New map"><svg class="ic"><use href="#i-new"/></svg></button>
+</div>
+
+<div class="actions" id="actions" role="toolbar" aria-label="Station actions" hidden>
+  <button class="abtn" data-act="add" type="button" aria-label="Add station" title="Add station (Tab)"><svg class="ic"><use href="#i-add"/></svg></button>
+  <button class="abtn" data-act="rename" type="button" aria-label="Rename station" title="Rename (F2)"><svg class="ic"><use href="#i-rename"/></svg></button>
+  <button class="abtn" data-act="colour" type="button" aria-label="Line colour" aria-haspopup="true" aria-pressed="false" title="Line colour"><svg class="ic"><use href="#i-colour"/></svg></button>
+  <button class="abtn" data-act="emoji" type="button" aria-label="Pictogram" aria-haspopup="true" aria-pressed="false" title="Pictogram"><svg class="ic"><use href="#i-emoji"/></svg></button>
+  <button class="abtn" data-act="connect" type="button" aria-label="Connect to another station" aria-pressed="false" title="Connect"><svg class="ic"><use href="#i-link"/></svg></button>
+  <button class="abtn" data-act="level" type="button" aria-label="Change level" aria-haspopup="true" aria-pressed="false" title="Change level"><svg class="ic"><use href="#i-level"/></svg></button>
+  <button class="abtn danger" data-act="delete" type="button" aria-label="Delete station and everything after it" title="Delete (Del)"><svg class="ic"><use href="#i-trash"/></svg></button>
+</div>
+<div class="panel colors" id="panelColour" role="radiogroup" aria-label="Line colour" hidden></div>
+<div class="panel emojis" id="panelEmoji" role="radiogroup" aria-label="Pictogram" hidden></div>
+<div class="panel levels" id="panelLevel" role="group" aria-label="Change level" hidden>
+  <button class="lv" data-lv="1" type="button" aria-label="Move up a level" title="Up a level"><svg class="ic"><use href="#i-up"/></svg></button>
+  <button class="lv" data-lv="-1" type="button" aria-label="Move down a level" title="Down a level"><svg class="ic"><use href="#i-down"/></svg></button>
+</div>
+
+<input class="edit" id="editor" type="text" maxlength="80" autocomplete="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done" placeholder="Station name" aria-label="Station name">
+
+<div class="sign" id="hint" role="status">Select a station</div>
+<div class="sign top" id="banner" role="status" hidden>Tap a station to connect</div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<!-- Pure map logic: data shape, placement, routing, history. No DOM. -->
+<script id="logic">
+const MM = (() => {
+  const LEVEL_H = 4, STEP = 5, DIAG = 3.5, ROOT_STEP = 7, ROOT_DIAG = 5, FILLET = 1.25, NCOL = 6;
+  const HDIR = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+  const mod8 = h => ((h % 8) + 8) % 8;
+  const stepOf = (h, fromRoot) => { h = mod8(h); const d = HDIR[h], k = h % 2 ? (fromRoot ? ROOT_DIAG : DIAG) : (fromRoot ? ROOT_STEP : STEP); return [d[0] * k, d[1] * k]; };
+  const round2 = v => Math.round(v * 2) / 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  let uid = 0;
+  const newId = () => 'n' + Date.now().toString(36) + (uid++).toString(36) + Math.floor(Math.random() * 46656).toString(36);
+
+  // ---------- vector helpers
+  const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+  const add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+  const mul = (a, k) => [a[0]*k, a[1]*k, a[2]*k];
+  const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+  const vlen = a => Math.hypot(a[0], a[1], a[2]);
+  const unit = a => { const l = vlen(a) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+
+  // ---------- map queries (pure)
+  const clone = m => ({ version: 1, nodes: m.nodes.map(n => ({ ...n, pos: n.pos.slice() })), links: m.links.map(l => l.slice()) });
+  const index = m => { const i = new Map(); for (const n of m.nodes) i.set(n.id, n); return i; };
+  const rootOf = m => m.nodes.find(n => n.parent === null);
+  const childrenOf = (m, id) => m.nodes.filter(n => n.parent === id);
+  const levelOf = y => Math.round(y / LEVEL_H);
+  function subtree(m, id) {
+    const kids = new Map();
+    for (const n of m.nodes) if (n.parent !== null) { let a = kids.get(n.parent); if (!a) kids.set(n.parent, a = []); a.push(n.id); }
+    const out = new Set(), st = [id];
+    while (st.length) { const c = st.pop(); if (out.has(c)) continue; out.add(c); for (const k of kids.get(c) || []) st.push(k); }
+    return out;
+  }
+  function lineRootOf(m, id) {            // the depth-1 ancestor that starts this node's line
+    const idx = index(m); let n = idx.get(id);
+    if (!n || n.parent === null) return null;
+    while (n.parent !== null && idx.get(n.parent).parent !== null) n = idx.get(n.parent);
+    return n;
+  }
+
+  // ---------- validation of anything read from storage
+  function validate(raw) {
+    try {
+      if (!raw || raw.version !== 1 || !Array.isArray(raw.nodes) || !raw.nodes.length || raw.nodes.length > 2000) return null;
+      const ids = new Set(), nodes = [];
+      for (const n of raw.nodes) {
+        if (!n || typeof n.id !== 'string' || ids.has(n.id)) return null;
+        if (!(Array.isArray(n.pos) && n.pos.length === 3 && n.pos.every(Number.isFinite))) return null;
+        ids.add(n.id);
+        nodes.push({
+          id: n.id,
+          label: String(n.label == null ? '' : n.label).slice(0, 120),
+          color: Number.isInteger(n.color) && n.color >= 0 && n.color < NCOL ? n.color : 0,
+          emoji: typeof n.emoji === 'string' && n.emoji ? n.emoji.slice(0, 12) : null,
+          parent: n.parent == null ? null : String(n.parent),
+          pos: n.pos.slice()
+        });
+      }
+      const roots = nodes.filter(n => n.parent === null);
+      if (roots.length !== 1) return null;
+      const byId = new Map(nodes.map(n => [n.id, n]));
+      for (const n of nodes) {
+        let c = n, steps = 0;
+        while (c.parent !== null) { c = byId.get(c.parent); if (!c || ++steps > nodes.length) return null; }
+        if (c !== roots[0]) return null;
+      }
+      const links = [], seen = new Set();
+      for (const l of Array.isArray(raw.links) ? raw.links : []) {
+        if (!Array.isArray(l) || !ids.has(l[0]) || !ids.has(l[1]) || l[0] === l[1]) continue;
+        const k = [l[0], l[1]].sort().join('|');
+        if (!seen.has(k)) { seen.add(k); links.push([l[0], l[1]]); }
+      }
+      return { version: 1, nodes, links };
+    } catch (e) { return null; }
+  }
+  const serialize = m => JSON.stringify({ version: 1, nodes: m.nodes, links: m.links });
+
+  // ---------- routing: 0 / 45 / 90 degree runs in plan, 90 degree risers between levels
+  function routePlan(p, c, hPref) {
+    const dx = c[0]-p[0], dz = c[1]-p[1], ax = Math.abs(dx), az = Math.abs(dz);
+    if (ax < 1e-4 && az < 1e-4) return [p];
+    if (ax < 1e-4 || az < 1e-4 || Math.abs(ax - az) < 1e-4) return [p, c];
+    const d = Math.min(ax, az), diag = [Math.sign(dx) * d, Math.sign(dz) * d];
+    const orth = ax > az ? [dx - diag[0], 0] : [0, dz - diag[1]];
+    let first = orth;                                   // leave a station square, then bend
+    if (hPref != null) {                                // or keep the line's incoming heading
+      const da = v => { let d = Math.abs(Math.atan2(v[1], v[0]) - hPref) % (2*Math.PI); return d > Math.PI ? 2*Math.PI - d : d; };
+      first = da(diag) < da(orth) ? diag : orth;
+    }
+    return [p, [p[0] + first[0], p[1] + first[1]], c];
+  }
+  function route3(P, C, hPref, frac) {
+    const plan = routePlan([P[0], P[2]], [C[0], C[2]], hPref), dy = C[1] - P[1], risers = [];
+    let pts = [];
+    if (Math.abs(dy) < 1e-4) pts = plan.map(q => [q[0], P[1], q[1]]);
+    else if (plan.length === 1) { pts = [P.slice(), C.slice()]; risers.push({ x: P[0], z: P[2], y0: P[1], y1: C[1] }); }
+    else {
+      let bi = 0, bl = -1;
+      for (let i = 0; i < plan.length - 1; i++) { const l = Math.hypot(plan[i+1][0]-plan[i][0], plan[i+1][1]-plan[i][1]); if (l > bl) { bl = l; bi = i; } }
+      const f = frac == null ? 0.5 : frac, M = [plan[bi][0] + (plan[bi+1][0] - plan[bi][0]) * f, plan[bi][1] + (plan[bi+1][1] - plan[bi][1]) * f];
+      for (let i = 0; i <= bi; i++) pts.push([plan[i][0], P[1], plan[i][1]]);
+      pts.push([M[0], P[1], M[1]], [M[0], C[1], M[1]]);
+      for (let i = bi + 1; i < plan.length; i++) pts.push([plan[i][0], C[1], plan[i][1]]);
+      risers.push({ x: M[0], z: M[1], y0: P[1], y1: C[1] });
+    }
+    return { pts, risers };
+  }
+  function fillet(pts, R, stepDeg = 15) {
+    if (pts.length < 3) return pts.map(p => p.slice());
+    const out = [pts[0].slice()];
+    for (let i = 1; i < pts.length - 1; i++) {
+      const a = pts[i-1], b = pts[i], c = pts[i+1];
+      const d1 = sub(b, a), d2 = sub(c, b), l1 = vlen(d1), l2 = vlen(d2);
+      if (l1 < 1e-6 || l2 < 1e-6) { out.push(b.slice()); continue; }
+      const u1 = mul(d1, 1 / l1), u2 = mul(d2, 1 / l2), cosT = clamp(dot(u1, u2), -1, 1), th = Math.acos(cosT);
+      if (th < 1e-3) { out.push(b.slice()); continue; }
+      let t = R * Math.tan(th / 2), r = R;
+      const tMax = 0.5 * Math.min(l1, l2);
+      if (t > tMax) { t = tMax; r = t / Math.tan(th / 2); }
+      let n = sub(u2, mul(u1, cosT)); const nl = vlen(n);
+      if (nl < 1e-9) { out.push(b.slice()); continue; }
+      n = mul(n, 1 / nl);
+      const A = sub(b, mul(u1, t)), cc = add(A, mul(n, r)), k = Math.max(2, Math.ceil(th / (stepDeg * Math.PI / 180)));
+      for (let j = 0; j <= k; j++) {
+        const ph = th * j / k;
+        out.push(add(cc, add(mul(n, -r * Math.cos(ph)), mul(u1, r * Math.sin(ph)))));
+      }
+    }
+    out.push(pts[pts.length - 1].slice());
+    return out;
+  }
+  function withLen(pts) {
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i-1] + vlen(sub(pts[i], pts[i-1])));
+    return { pts, cum, len: cum[cum.length - 1] };
+  }
+  function pointAt(poly, s) {
+    const { pts, cum } = poly;
+    s = clamp(s, 0, poly.len);
+    let i = 1;
+    while (i < pts.length - 1 && cum[i] < s) i++;
+    const a = pts[i-1], b = pts[i], seg = cum[i] - cum[i-1] || 1, t = clamp((s - cum[i-1]) / seg, 0, 1);
+    return { p: [a[0] + (b[0]-a[0]) * t, a[1] + (b[1]-a[1]) * t, a[2] + (b[2]-a[2]) * t], t: unit(sub(b, a)) };
+  }
+  // Everything the renderer needs to know about the shape of the map.
+  function geometry(m) {
+    const idx = index(m), kids = new Map();
+    for (const n of m.nodes) if (n.parent !== null) { let a = kids.get(n.parent); if (!a) kids.set(n.parent, a = []); a.push(n); }
+    const root = rootOf(m), heading = new Map([[root.id, null]]), edges = new Map(), rays = new Map(), inDir = new Map();
+    const addRay = (id, d) => { let a = rays.get(id); if (!a) rays.set(id, a = []); a.push(d); };
+    const q = [root];
+    for (let qi = 0; qi < q.length; qi++) {
+      const n = q[qi];
+      for (const c of kids.get(n.id) || []) {
+        const r = route3(n.pos, c.pos, heading.get(n.id), n.parent === null ? 0.62 : 0.5);
+        const poly = withLen(fillet(r.pts, FILLET));
+        edges.set(c.id, { poly, risers: r.risers });
+        let hv = null;
+        for (let i = r.pts.length - 1; i > 0; i--) {
+          const dx = r.pts[i][0] - r.pts[i-1][0], dz = r.pts[i][2] - r.pts[i-1][2];
+          if (Math.hypot(dx, dz) > 1e-4) { hv = Math.atan2(dz, dx); break; }
+        }
+        heading.set(c.id, hv != null ? hv : heading.get(n.id));
+        const mid = poly.len * 0.5;
+        addRay(n.id, unit(sub(pointAt(poly, Math.min(1.4, mid)).p, n.pos)));
+        addRay(c.id, unit(sub(pointAt(poly, Math.max(poly.len - 1.4, mid)).p, c.pos)));
+        inDir.set(c.id, pointAt(poly, poly.len).t);
+        q.push(c);
+      }
+    }
+    const links = [];
+    for (const [a, b] of m.links) {
+      const na = idx.get(a), nb = idx.get(b);
+      if (!na || !nb) continue;
+      const r = route3(na.pos, nb.pos, null);
+      links.push({ a, b, poly: withLen(fillet(r.pts, 0.9)), risers: r.risers });
+    }
+    return { edges, heading, rays, inDir, links };
+  }
+  function lineChain(geo, m, id) {         // polyline from the interchange to a station
+    const idx = index(m), ids = [];
+    for (let n = idx.get(id); n && n.parent !== null; n = idx.get(n.parent)) ids.unshift(n.id);
+    const pts = [];
+    for (const cid of ids) { const e = geo.edges.get(cid); if (!e) continue; for (const p of e.poly.pts) pts.push(p); }
+    return pts.length > 1 ? withLen(pts) : null;
+  }
+
+  // ---------- placement
+  const ROOT_HEADS = [0, 4, 2, 6, 1, 5, 3, 7];
+  const LINE_LEVELS = [0, 1, -1, 2, 1, -1];
+  const headIdx = (a, b) => mod8(Math.round(Math.atan2(b[2]-a[2], b[0]-a[0]) / (Math.PI / 4)));
+  function segInter(p1, p2, p3, p4) {
+    const d = (p2[0]-p1[0]) * (p4[1]-p3[1]) - (p2[1]-p1[1]) * (p4[0]-p3[0]);
+    if (Math.abs(d) < 1e-9) return false;
+    const t = ((p3[0]-p1[0]) * (p4[1]-p3[1]) - (p3[1]-p1[1]) * (p4[0]-p3[0])) / d;
+    const u = ((p3[0]-p1[0]) * (p2[1]-p1[1]) - (p3[1]-p1[1]) * (p2[0]-p1[0])) / d;
+    return t > 0.02 && t < 0.98 && u > 0.02 && u < 0.98;
+  }
+  function isFree(m, idx, parent, pos) {
+    for (const n of m.nodes) {
+      const dp = Math.hypot(n.pos[0] - pos[0], n.pos[2] - pos[2]), same = Math.abs(n.pos[1] - pos[1]) < LEVEL_H * 0.5;
+      if (same ? dp < STEP * 0.7 : dp < 2.2) return false;
+    }
+    const P = [parent.pos[0], parent.pos[2]], C = [pos[0], pos[2]];
+    for (const n of m.nodes) {
+      if (n.parent === null) continue;
+      const p = idx.get(n.parent), ny = n.pos[1], py = p.pos[1];
+      const near = y => Math.abs(y - parent.pos[1]) < LEVEL_H * 0.5 || Math.abs(y - pos[1]) < LEVEL_H * 0.5;
+      if (!near(ny) && !near(py)) continue;
+      if (segInter(P, C, [p.pos[0], p.pos[2]], [n.pos[0], n.pos[2]])) return false;
+    }
+    return true;
+  }
+  function placeChild(m, parentId) {
+    const idx = index(m), par = idx.get(parentId), geo = geometry(m), kids = childrenOf(m, parentId);
+    const base = levelOf(par.pos[1]), cands = [];
+    if (par.parent === null) {
+      const used = new Set(kids.map(k => headIdx(par.pos, k.pos)));
+      for (const h of ROOT_HEADS.filter(h => !used.has(h)).concat(ROOT_HEADS)) cands.push([h, base]);
+    } else {
+      const hin = geo.heading.get(parentId), h0 = hin == null ? 0 : mod8(Math.round(hin / (Math.PI / 4)));
+      const clear = h => {
+        const s = stepOf(h), p = [par.pos[0] + s[0], par.pos[2] + s[1]];
+        let d = 1e9;
+        for (const n of m.nodes) if (n.id !== par.id && Math.abs(n.pos[1] - par.pos[1]) < LEVEL_H * 0.5) d = Math.min(d, Math.hypot(n.pos[0] - p[0], n.pos[2] - p[1]));
+        return d;
+      };
+      const side = clear(h0 + 1) >= clear(h0 - 1) ? [[1, 0], [-1, 0]] : [[-1, 0], [1, 0]];
+      const offs = [[0, 0], side[0], side[1], [2, 0], [-2, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [3, 0], [-3, 0], [4, 0]];
+      if (idx.get(par.parent).parent === null && kids.length === 0) {   // the line leaves the interchange level here
+        const li = childrenOf(m, par.parent).findIndex(k => k.id === par.id);
+        cands.push([h0, base + LINE_LEVELS[li % LINE_LEVELS.length]]);
+      }
+      for (const o of offs) cands.push([h0 + o[0], base + o[1]]);
+    }
+    for (const mult of [1, 1.5, 2, 2.5, 3]) {
+      for (const [h, lvl] of cands) {
+        const s = stepOf(h, par.parent === null), pos = [round2(par.pos[0] + s[0] * mult), lvl * LEVEL_H, round2(par.pos[2] + s[1] * mult)];
+        if (isFree(m, idx, par, pos)) return pos;
+      }
+    }
+    return [round2(par.pos[0] + STEP), base * LEVEL_H, round2(par.pos[2] + STEP * (kids.length + 1))];
+  }
+  function nextLineColor(m, rootId) {
+    const counts = Array(NCOL).fill(0);
+    for (const k of childrenOf(m, rootId)) counts[k.color]++;
+    let best = 0;
+    for (let c = 1; c < NCOL; c++) if (counts[c] < counts[best]) best = c;
+    return best;
+  }
+
+  // ---------- operations: each returns a NEW map, never mutates its input
+  function addChild(m, parentId, label) {
+    const par = index(m).get(parentId);
+    if (!par) return { map: m, id: null };
+    const nm = clone(m), pos = placeChild(m, parentId);
+    const node = { id: newId(), label: label || '', color: par.parent === null ? nextLineColor(m, par.id) : par.color, emoji: null, parent: parentId, pos };
+    nm.nodes.push(node);
+    return { map: nm, id: node.id };
+  }
+  function addSibling(m, id, label) {
+    const n = index(m).get(id);
+    return addChild(m, n && n.parent !== null ? n.parent : id, label);
+  }
+  function removeSubtree(m, id) {
+    const root = rootOf(m);
+    if (!index(m).has(id) || id === root.id) return m;
+    const ids = subtree(m, id), nm = clone(m);
+    nm.nodes = nm.nodes.filter(n => !ids.has(n.id));
+    nm.links = nm.links.filter(l => !ids.has(l[0]) && !ids.has(l[1]));
+    return nm;
+  }
+  function patch(m, id, fn) { const nm = clone(m), n = index(nm).get(id); if (!n) return m; fn(n); return nm; }
+  const setLabel = (m, id, label) => patch(m, id, n => { n.label = String(label).slice(0, 120); });
+  const setEmoji = (m, id, emoji) => patch(m, id, n => { n.emoji = emoji || null; });
+  // Recolouring a station recolours the stretch of line after it that was following it.
+  function recolor(m, id, c) {
+    const n0 = index(m).get(id);
+    if (!n0 || n0.color === c || c < 0 || c >= NCOL) return m;
+    const nm = clone(m), old = n0.color, byId = index(nm);
+    byId.get(id).color = c;
+    if (n0.parent === null) return nm;
+    const st = [id];
+    while (st.length) {
+      const cur = st.pop();
+      for (const k of nm.nodes) if (k.parent === cur && k.color === old) { k.color = c; st.push(k.id); }
+    }
+    return nm;
+  }
+  function moveSubtree(m, id, d) {
+    const ids = subtree(m, id), nm = clone(m);
+    for (const n of nm.nodes) if (ids.has(n.id)) { n.pos[0] += d[0]; n.pos[1] += d[1]; n.pos[2] += d[2]; }
+    return nm;
+  }
+  const shiftLevel = (m, id, dl) => moveSubtree(m, id, [0, dl * LEVEL_H, 0]);
+  function reparent(m, id, np) {
+    const idx = index(m), n = idx.get(id), p = idx.get(np), root = rootOf(m);
+    if (!n || !p || id === root.id || id === np || n.parent === np) return m;
+    const sub = subtree(m, id);
+    if (sub.has(np)) return m;
+    const rest = { version: 1, nodes: m.nodes.filter(x => !sub.has(x.id)), links: [] };
+    const pos = placeChild(rest, np);
+    let nm = moveSubtree(m, id, [pos[0] - n.pos[0], pos[1] - n.pos[1], pos[2] - n.pos[2]]);
+    nm = clone(nm);
+    index(nm).get(id).parent = np;
+    nm.links = nm.links.filter(l => !((l[0] === id && l[1] === np) || (l[0] === np && l[1] === id)));
+    return p.parent === null ? nm : recolor(nm, id, p.color);
+  }
+  function toggleLink(m, a, b) {
+    if (a === b) return m;
+    const idx = index(m), na = idx.get(a), nb = idx.get(b);
+    if (!na || !nb || na.parent === b || nb.parent === a) return m;
+    const nm = clone(m), i = nm.links.findIndex(l => (l[0] === a && l[1] === b) || (l[0] === b && l[1] === a));
+    if (i >= 0) nm.links.splice(i, 1); else nm.links.push([a, b]);
+    return nm;
+  }
+  const hasLink = (m, a, b) => m.links.some(l => (l[0] === a && l[1] === b) || (l[0] === b && l[1] === a));
+  const newMap = () => ({ version: 1, nodes: [{ id: newId(), label: 'Central', color: 0, emoji: null, parent: null, pos: [0, 0, 0] }], links: [] });
+
+  // ---------- undo / redo over immutable maps
+  function createHistory(limit = 100) {
+    const u = [], r = [];
+    return {
+      push(m) { u.push(m); if (u.length > limit) u.shift(); r.length = 0; },
+      discardLast() { u.pop(); },
+      undo(cur) { if (!u.length) return null; r.push(cur); return u.pop(); },
+      redo(cur) { if (!r.length) return null; u.push(cur); return r.pop(); },
+      canUndo: () => u.length > 0, canRedo: () => r.length > 0, depth: () => u.length
+    };
+  }
+
+  // ---------- the authored sample: a weekend in Lisbon
+  function sampleMap() {
+    const N = (id, label, emoji, color, parent, x, lv, z) => ({ id, label, color, emoji, parent, pos: [x, lv * LEVEL_H, z] });
+    return {
+      version: 1,
+      nodes: [
+        N('root', 'Lisbon weekend', '🧳', 0, null, 0, 0, 0),
+        N('eat', 'Eat', '🍽️', 0, 'root', 7, 0, 0),
+        N('pastel', 'Pastéis de nata', '🥧', 0, 'eat', 11, 0, 0),
+        N('market', 'Time Out Market', '🐟', 0, 'pastel', 18, 0, 0),
+        N('seafood', 'Seafood dinner', '🦐', 0, 'market', 23, 0, 0),
+        N('ginja', 'Ginjinha nightcap', '🍒', 0, 'market', 21.5, 0, 3.5),
+        N('wander', 'Wander', '🚶', 1, 'root', 0, 0, 7),
+        N('tram', 'Tram 28', '🚋', 1, 'wander', 5, 1, 12),
+        N('alfama', 'Alfama', '🏘️', 1, 'tram', 10, 1, 12),
+        N('mirador', 'Sunset miradouro', '🌅', 1, 'alfama', 15, 1, -3),
+        N('stay', 'Stay', '🛏️', 3, 'root', -7, 0, 0),
+        N('book', 'Book by Friday', '📅', 3, 'stay', -12, -1, 0),
+        N('trip', 'Day trip', '🚆', 2, 'root', 0, 0, -7),
+        N('sintra', 'Sintra', '🌲', 2, 'trip', 5, 2, -12),
+        N('pena', 'Pena Palace', '🏰', 2, 'sintra', 10, 2, -12),
+        N('cabo', 'Cabo da Roca', '🌊', 2, 'sintra', 8.5, 2, -15.5),
+        N('pack', 'Pack', '🎒', 4, 'root', -5, 0, -5),
+        N('shoes', 'Walking shoes', '👟', 4, 'pack', -5, 1, -10)
+      ],
+      links: [['seafood', 'mirador'], ['pastel', 'tram']]
+    };
+  }
+
+  return { LEVEL_H, STEP, NCOL, HDIR, mod8, round2, validate, serialize, clone, index, rootOf, childrenOf, subtree, lineRootOf, levelOf,
+    route3, fillet, withLen, pointAt, geometry, lineChain, placeChild, nextLineColor,
+    addChild, addSibling, removeSubtree, setLabel, setEmoji, recolor, moveSubtree, shiftLevel, reparent, toggleLink, hasLink, newMap,
+    createHistory, sampleMap };
+})();
+</script>
+
+<script>
+(() => {
+'use strict';
+const KEY = 'mindmap3d.v1.transit';
+const PAL = ['#E4262D', '#0B6FD6', '#FFC600', '#00A859', '#8A3FCF', '#FF7F11'];
+const PAL_NAME = ['Red', 'Blue', 'Yellow', 'Green', 'Violet', 'Orange'];
+const INK = '#0A0D14', GROUND = '#FFFFFF';
+const EMOJIS = ['💡','⭐','❤️','🔥','✅','❓','🎯','📌','📅','⏰','💬','📞','✉️','💻','📚','🎵','🎨','🍽️','☕','🛒','🏠','✈️','🌱','💰'];
+const LH = MM.LEVEL_H;
+const TUBE_R = 0.42, ST_R = 0.8, RING = 0.2, CASE = 0.2, FLOOR_DROP = 0.5, SLAB_T = 0.4, GRID = 5;
+const GROW_MS = 560, POP_MS = 240;
+const FONT = '"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif';
+const TAU = Math.PI * 2;
+
+const $ = id => document.getElementById(id);
+const cv = $('stage'), ctx = cv.getContext('2d', { alpha: false });
+const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = t => 1 - Math.pow(1 - t, 4);
+const easeOutBack = t => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+
+// ================= state =================
+let map = loadMap() || MM.sampleMap();
+let idx = MM.index(map), geo = null, bounds = null, markerPath = null;
+let sel = null, mode = 'idle', edit = null, drag = null, dropTarget = null, panel = null;
+let hintGone = false, userTouched = false, dirty = true, W = 1, Hh = 1, dpr = 1;
+const hist = MM.createHistory(100);
+const born = new Map(), lastSlot = new Map(), NP = new Map();
+let ghostFor = null, ghostPos = null, labelRects = [], ghost = null, lastNow = 0, t0 = performance.now(), runId = 0;
+
+function loadMap() {
+  try { const s = localStorage.getItem(KEY); if (s) return MM.validate(JSON.parse(s)); } catch (e) {}
+  return null;
+}
+function save() { try { localStorage.setItem(KEY, MM.serialize(map)); } catch (e) {} }
+
+// ================= camera =================
+const FOV = 0.56;
+const cam = { tx: 0, ty: 0, tz: 0, th: 0, ph: 1.5, D: 80 };
+const START = { ph: 1.5, th: 0 }, REST = { ph: 0.72, th: 0.0 };
+function pickBaseTheta() { const pts = mapPoints(), a = fitFor(0, REST.ph, pts, 40).D, b = fitFor(Math.PI / 2, REST.ph, pts, 40).D; return b < a * 0.88 ? Math.PI / 2 : 0; }
+let auto = true, fly = null, F = 1, cx = 0, cy = 0;
+let B = { r: [1,0,0], u: [0,0,-1], f: [0,-1,0] }, CP = [0, 80, 0];
+
+function basis(th, ph) {
+  const cp = Math.cos(ph), sp = Math.sin(ph), ct = Math.cos(th), st = Math.sin(th);
+  const f = [-cp * st, -sp, -cp * ct], r = [ct, 0, -st];
+  const u = [r[1]*f[2] - r[2]*f[1], r[2]*f[0] - r[0]*f[2], r[0]*f[1] - r[1]*f[0]];
+  return { r, u, f };
+}
+function insets() {
+  return W <= 860 ? { l: 0, r: 0, t: 64, b: Hh < 520 ? 76 : 112 } : { l: 64, r: 268, t: 0, b: 64 };
+}
+function setupView() {
+  const ins = insets();
+  cx = (ins.l + (W - ins.r)) / 2; cy = (ins.t + (Hh - ins.b)) / 2;
+  F = (Hh / 2) / Math.tan(FOV / 2);
+  B = basis(cam.th, cam.ph);
+  CP = [cam.tx - B.f[0] * cam.D, cam.ty - B.f[1] * cam.D, cam.tz - B.f[2] * cam.D];
+}
+function proj(x, y, z, o) {
+  const vx = x - CP[0], vy = y - CP[1], vz = z - CP[2];
+  const d = vx * B.f[0] + vy * B.f[1] + vz * B.f[2];
+  const px = vx * B.r[0] + vy * B.r[1] + vz * B.r[2];
+  const py = vx * B.u[0] + vy * B.u[1] + vz * B.u[2];
+  const s = F / Math.max(d, 0.5);
+  o.x = cx + px * s; o.y = cy - py * s; o.d = d; o.s = s;
+  return o;
+}
+function groundAt(px, py, y0) {
+  const k = B.f.map((v, i) => v + B.r[i] * ((px - cx) / F) - B.u[i] * ((py - cy) / F));
+  if (k[1] > -0.02) return null;
+  const t = (y0 - CP[1]) / k[1];
+  if (t <= 0) return null;
+  return [CP[0] + k[0] * t, CP[2] + k[2] * t];
+}
+function mapPoints(ids) {
+  const pts = [];
+  for (const n of map.nodes) if (!ids || ids.has(n.id)) pts.push(n.pos);
+  return pts;
+}
+// Closed-form fit: smallest distance at which every point sits inside the safe rectangle.
+function fitFor(th, ph, pts, pad) {
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  const t = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], b = basis(th, ph), ins = insets();
+  const hw = Math.max(40, (W - ins.l - ins.r) / 2 - pad), hh = Math.max(40, (Hh - ins.t - ins.b) / 2 - pad);
+  const f = (Hh / 2) / Math.tan(FOV / 2);
+  const list = pts.slice();
+  list.push([t[0] - 12, t[1], t[2] - 8], [t[0] + 12, t[1], t[2] + 8]);          // a lone root still sits in a room
+  let D = 16;
+  for (const p of list) {
+    const v = [p[0] - t[0], p[1] - t[1], p[2] - t[2]];
+    const x = v[0]*b.r[0] + v[1]*b.r[1] + v[2]*b.r[2], y = v[0]*b.u[0] + v[1]*b.u[1] + v[2]*b.u[2], z = v[0]*b.f[0] + v[1]*b.f[1] + v[2]*b.f[2];
+    D = Math.max(D, f * Math.abs(x) / hw - z, f * Math.abs(y) / hh - z);
+  }
+  return { D, t };
+}
+function applyFit(th, ph, pts) {
+  const r = fitFor(th, ph, pts || mapPoints(), W <= 860 ? 40 : 84);
+  cam.D = r.D; cam.tx = r.t[0]; cam.ty = r.t[1]; cam.tz = r.t[2];
+}
+function minPh() {
+  let ymax = -1e9;
+  for (const n of map.nodes) ymax = Math.max(ymax, n.pos[1]);
+  return Math.max(0.2, Math.asin(clamp((ymax - cam.ty + 1.2) / cam.D, -1, 1)));
+}
+function flyTo(p, ms) {
+  userTouched = true; auto = false;
+  if (reduce) { Object.assign(cam, p); dirty = true; return; }
+  fly = { from: { ...cam }, to: { ...cam, ...p }, t0: performance.now(), ms: ms || 800 };
+}
+function recentre() {
+  const th = cam.th, ph = Math.max(REST.ph, minPh());
+  const r = fitFor(th, ph, mapPoints(), W <= 860 ? 40 : 84);
+  flyTo({ tx: r.t[0], ty: r.t[1], tz: r.t[2], D: r.D, ph, th }, 900);
+}
+function flyToLine(rootChild) {
+  const ids = MM.subtree(map, rootChild.id); ids.add(MM.rootOf(map).id);
+  const ph = Math.max(0.78, minPh()), r = fitFor(cam.th, ph, mapPoints(ids), W <= 860 ? 40 : 84);
+  flyTo({ tx: r.t[0], ty: r.t[1], tz: r.t[2], D: r.D, ph }, 900);
+}
+function panTo(wx, wy, wz) { flyTo({ tx: wx, ty: wy, tz: wz }, 600); }
+
+// ================= geometry cache =================
+function rebuild() {
+  idx = MM.index(map); geo = MM.geometry(map);
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, l0 = 0, l1 = 0;
+  for (const n of map.nodes) {
+    x0 = Math.min(x0, n.pos[0]); x1 = Math.max(x1, n.pos[0]); z0 = Math.min(z0, n.pos[2]); z1 = Math.max(z1, n.pos[2]);
+    const l = MM.levelOf(n.pos[1]); l0 = Math.min(l0, l); l1 = Math.max(l1, l);
+  }
+  const pad = 4, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, hx = Math.max((x1 - x0) / 2 + pad, 10), hz = Math.max((z1 - z0) / 2 + pad, 10);
+  bounds = { x0: Math.floor((mx - hx) / GRID) * GRID, x1: Math.ceil((mx + hx) / GRID) * GRID, z0: Math.floor((mz - hz) / GRID) * GRID, z1: Math.ceil((mz + hz) / GRID) * GRID, l0, l1 };
+  markerPath = sel ? MM.lineChain(geo, map, sel) : null;
+}
+function setMap(nm) {
+  const prev = new Set(map.nodes.map(n => n.id)), now = performance.now();
+  map = nm;
+  for (const n of map.nodes) if (!prev.has(n.id)) born.set(n.id, now);
+  if (sel && !map.nodes.some(n => n.id === sel)) { sel = null; closePanel(); }
+  rebuild(); renderLegend(); syncButtons(); dirty = true;
+}
+function commit(nm) {
+  if (nm === map) return false;
+  hist.push(map); setMap(nm); save(); return true;
+}
+function undo() {
+  finishEdit(true);
+  const m = hist.undo(map); if (!m) return;
+  setMap(m); save(); say('Undone');
+}
+function redo() {
+  finishEdit(true);
+  const m = hist.redo(map); if (!m) return;
+  setMap(m); save(); say('Redone');
+}
+
+// ================= labels =================
+const labelCache = new Map();
+function wrapLabel(text, emoji, fs, weight, maxW, maxLines) {
+  const key = weight + '|' + fs + '|' + maxW + '|' + maxLines + '|' + (emoji || '') + '|' + text;
+  let r = labelCache.get(key);
+  if (r) return r;
+  if (labelCache.size > 800) labelCache.clear();
+  ctx.font = weight + ' ' + fs + 'px ' + FONT;
+  const ew = emoji ? fs * 1.38 : 0, avail = maxW - ew, words = text.trim().split(/\s+/).filter(Boolean), lines = [];
+  const mw = s => ctx.measureText(s).width;
+  let cur = '';
+  const push = s => lines.push(s);
+  for (let w of words) {
+    while (mw(w) > avail) {                 // a word that cannot fit on its own line is cut
+      let k = w.length - 1;
+      while (k > 1 && mw(w.slice(0, k)) > avail) k--;
+      if (cur) { push(cur); cur = ''; }
+      push(w.slice(0, k)); w = w.slice(k);
+    }
+    const t = cur ? cur + ' ' + w : w;
+    if (mw(t) <= avail) cur = t; else { push(cur); cur = w; }
+  }
+  if (cur) push(cur);
+  let out = lines;
+  if (lines.length > maxLines) {
+    out = lines.slice(0, maxLines);
+    let l = out[maxLines - 1];
+    while (l.length > 1 && mw(l + '…') > avail) l = l.slice(0, -1);
+    out[maxLines - 1] = l + '…';
+  }
+  let wmax = 0;
+  for (const l of out) wmax = Math.max(wmax, mw(l));
+  r = { lines: out, w: ew + wmax, ew, lh: Math.round(fs * 1.16), fs, weight, emoji };
+  labelCache.set(key, r);
+  return r;
+}
+function roundRectPath(x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+// ================= drawing primitives =================
+function capsulePath(ax, ay, ra, bx, by, rb) {
+  ra = Math.max(ra, 0.1); rb = Math.max(rb, 0.1);
+  const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy);
+  ctx.beginPath();
+  if (d < 0.5 || d <= Math.abs(ra - rb)) { if (ra >= rb) ctx.arc(ax, ay, ra, 0, TAU); else ctx.arc(bx, by, rb, 0, TAU); return; }
+  const phi = Math.atan2(dy, dx), al = Math.acos((ra - rb) / d);
+  ctx.arc(ax, ay, ra, phi + al, phi - al + TAU);
+  ctx.arc(bx, by, rb, phi - al, phi + al);
+  ctx.closePath();
+}
+
+// ================= render =================
+const pool = []; let pn = 0; const list = [];
+function item(k, y, d) {
+  const it = pool[pn] || (pool[pn] = {});
+  pn++; it.k = k; it.y = Math.round(y * 50) / 50; it.d = d; it.rd = d; it.run = 0; it.i = 0; it.nc = false; list.push(it);
+  return it;
+}
+const T1 = { x: 0, y: 0, d: 0, s: 0 }, T2 = { x: 0, y: 0, d: 0, s: 0 }, T3 = { x: 0, y: 0, d: 0, s: 0 };
+const cmp = (a, b) => (a.y - b.y) || (a.k - b.k) || (b.rd - a.rd) || (a.run - b.run) || (a.i - b.i);
+
+function nodeScale(id, now) {
+  const b = born.get(id);
+  if (b == null) return 1;
+  const isRoot = idx.get(id) && idx.get(id).parent === null;
+  const t = (now - b - (isRoot ? 0 : GROW_MS)) / POP_MS;
+  return t <= 0 ? 0 : t >= 1 ? 1 : easeOutBack(t);
+}
+function edgeGrow(id, now) {
+  const b = born.get(id);
+  if (b == null) return 1;
+  return easeOut(clamp((now - b) / GROW_MS, 0, 1));
+}
+
+function render(now) {
+  setupView();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = GROUND; ctx.fillRect(0, 0, W, Hh);
+  pn = 0; list.length = 0; tags.length = 0;
+  const sRef = F / cam.D;
+
+  // --- project stations
+  for (const n of map.nodes) {
+    let P = NP.get(n.id);
+    if (!P) NP.set(n.id, P = {});
+    proj(n.pos[0], n.pos[1], n.pos[2], P);
+    P.sc = nodeScale(n.id, now);
+    P.r = Math.max(ST_R * P.s, 4.5) * P.sc;
+    P.hr = Math.max(P.r + 6, 22);
+  }
+  const kidCount = new Map();
+  for (const n of map.nodes) if (n.parent !== null) kidCount.set(n.parent, (kidCount.get(n.parent) || 0) + 1);
+
+  // --- floors
+  for (let l = bounds.l0; l <= bounds.l1; l++) { const it = item(0, l * LH - FLOOR_DROP - 0.04, 0); it.l = l; }
+
+  // --- tubes, risers
+  for (const n of map.nodes) {
+    if (n.parent === null) continue;
+    const e = geo.edges.get(n.id); if (!e) continue;
+    const g = edgeGrow(n.id, now);
+    if (g <= 0) continue;
+    const col = PAL[n.color], poly = e.poly, limit = poly.len * g, pts = poly.pts, cum = poly.cum;
+    for (const rs of e.risers) { const it = item(1, Math.min(rs.y0, rs.y1) - 0.03, 0); it.rs = rs; it.g = g; }
+    // a run is one edge on one level: its casings are painted together, then its colour
+    let layer = null, runFirst = list.length, runSum = 0, runN = 0, runsInEdge = 0;
+    const closeRun = () => {
+      if (layer === null) return;
+      const rd = runN ? runSum / runN : 0; ++runId;
+      for (let q = runFirst, i = 0; q < list.length; q++, i++) { list[q].run = runId; list[q].rd = rd; list[q].i = i; }
+      runsInEdge++;
+    };
+    let pa = proj(pts[0][0], pts[0][1], pts[0][2], T1), ax = pa.x, ay = pa.y, ad = pa.d, as = pa.s;
+    for (let i = 1; i < pts.length; i++) {
+      const s0 = cum[i-1], s1 = cum[i];
+      if (s0 >= limit) break;
+      const tt = s1 > limit ? (limit - s0) / (s1 - s0) : 1, A = pts[i-1], Bp = pts[i];
+      const bx3 = A[0] + (Bp[0]-A[0]) * tt, by3 = A[1] + (Bp[1]-A[1]) * tt, bz3 = A[2] + (Bp[2]-A[2]) * tt;
+      const pb = proj(bx3, by3, bz3, T2), bx = pb.x, by = pb.y, bd = pb.d, bs = pb.s;
+      const sl = Math.hypot(bx - ax, by - ay), nSub = clamp(Math.ceil(sl / 90), 1, 14);
+      let px = ax, py = ay, pd = ad, ps = as, pwy = A[1];
+      for (let j = 1; j <= nSub; j++) {
+        let qx, qy, qd, qs, qwy;
+        if (j === nSub) { qx = bx; qy = by; qd = bd; qs = bs; qwy = by3; }
+        else {
+          const f = j / nSub; qwy = A[1] + (by3-A[1]) * f;
+          const pq = proj(A[0] + (bx3-A[0]) * f, qwy, A[2] + (bz3-A[2]) * f, T3); qx = pq.x; qy = pq.y; qd = pq.d; qs = pq.s;
+        }
+        const ly = Math.round((pwy + qwy) / 2 / LH);
+        if (ly !== layer) { closeRun(); layer = ly; runFirst = list.length; runSum = 0; runN = 0; }
+        if (!((px < -60 && qx < -60) || (px > W + 60 && qx > W + 60) || (py < -60 && qy < -60) || (py > Hh + 60 && qy > Hh + 60)) && pd > 1 && qd > 1) {
+          const it = item(2, ly * LH, 0);
+          it.ax = px; it.ay = py; it.ar = TUBE_R * ps; it.bx = qx; it.by = qy; it.br = TUBE_R * qs; it.col = col; it.g = Math.max(1.4, CASE * (ps + qs) / 2);
+          it.nc = runN === 0 && runsInEdge > 0; runSum += (pd + qd) / 2; runN++;
+        }
+        px = qx; py = qy; pd = qd; ps = qs; pwy = qwy;
+      }
+      ax = bx; ay = by; ad = bd; as = bs;
+    }
+    closeRun();
+  }
+  // --- cross links
+  for (const lk of geo.links) {
+    const it = item(3, Math.max(idx.get(lk.a).pos[1], idx.get(lk.b).pos[1]), 0);
+    it.lk = lk;
+  }
+  // --- stations
+  for (const n of map.nodes) {
+    const P = NP.get(n.id);
+    if (P.sc <= 0 || P.d < 1) continue;
+    const it = item(4, n.pos[1], P.d); it.n = n; it.P = P; it.kc = kidCount.get(n.id) || 0;
+  }
+  // --- marker
+  if (sel && markerPath && !reduce) {
+    const dur = clamp(markerPath.len / 12, 2.2, 8) * 1000, cyc = now % (dur + 700), u = cyc < dur ? easeInOut(cyc / dur) : 1;
+    const pt = MM.pointAt(markerPath, u * markerPath.len), it = item(5, pt.p[1], 1e6);
+    it.pt = pt;
+  }
+  // --- ghost "add" stop on a lone interchange
+  ghost = null;
+  if (map.nodes.length === 1 && !edit) {
+    if (ghostFor !== map) { ghostFor = map; ghostPos = MM.placeChild(map, map.nodes[0].id); }
+    const gp = ghostPos, P = proj(gp[0], gp[1], gp[2], {}); ghost = { pos: gp, P };
+    const it = item(6, gp[1], P.d); it.gp = gp; it.P = P;
+  }
+
+  list.sort(cmp);
+  for (let i = 0; i < list.length; i++) {
+    const it = list[i];
+    switch (it.k) {
+      case 0: drawFloor(it.l); break;
+      case 1: drawRiser(it); break;
+      case 2: { let j = i; while (j + 1 < list.length && list[j + 1].k === 2 && list[j + 1].run === it.run) j++; drawRun(i, j); i = j; break; }
+      case 3: drawLink(it.lk); break;
+      case 4: drawStation(it, now); break;
+      case 5: drawMarker(it.pt); break;
+      case 6: drawGhost(it, now); break;
+    }
+  }
+
+  // --- selection, drag target, connect hints
+  drawOverlays(now);
+  // --- labels last, so they stay readable over everything
+  placeAndDrawLabels(now, sRef);
+  drawTags();
+}
+
+// ----- floors
+const FC = [{}, {}, {}, {}], tags = [];
+function drawFloor(l) {
+  const y = l * LH - FLOOR_DROP, b = bounds;
+  proj(b.x0, y, b.z0, FC[0]); proj(b.x1, y, b.z0, FC[1]); proj(b.x1, y, b.z1, FC[2]); proj(b.x0, y, b.z1, FC[3]);
+  for (const c of FC) if (c.d < 1) return;
+  // slab edge (thickness) on the sides that face the camera
+  const sides = [[0, 1, 0, -1], [1, 2, 1, 0], [2, 3, 0, 1], [3, 0, -1, 0]], mid = [(b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2];
+  const cornerW = [[b.x0, b.z0], [b.x1, b.z0], [b.x1, b.z1], [b.x0, b.z1]];
+  ctx.fillStyle = 'rgba(10,13,20,0.075)';
+  for (const [i, j, nx, nz] of sides) {
+    const cxw = (cornerW[i][0] + cornerW[j][0]) / 2, czw = (cornerW[i][1] + cornerW[j][1]) / 2;
+    if ((CP[0] - cxw) * nx + (CP[2] - czw) * nz <= 0) continue;
+    const a = proj(cornerW[i][0], y - SLAB_T, cornerW[i][1], T1), bb = proj(cornerW[j][0], y - SLAB_T, cornerW[j][1], T2);
+    ctx.beginPath(); ctx.moveTo(FC[i].x, FC[i].y); ctx.lineTo(FC[j].x, FC[j].y); ctx.lineTo(bb.x, bb.y); ctx.lineTo(a.x, a.y); ctx.closePath(); ctx.fill();
+  }
+  // grid
+  ctx.strokeStyle = 'rgba(24,56,110,0.075)'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let x = b.x0; x <= b.x1 + 1e-6; x += GRID) {
+    const a = proj(x, y, b.z0, T1), c = proj(x, y, b.z1, T2); ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y);
+  }
+  for (let z = b.z0; z <= b.z1 + 1e-6; z += GRID) {
+    const a = proj(b.x0, y, z, T1), c = proj(b.x1, y, z, T2); ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(10,13,20,0.30)'; ctx.lineWidth = 1.25;
+  ctx.beginPath(); ctx.moveTo(FC[0].x, FC[0].y); for (let i = 1; i < 4; i++) ctx.lineTo(FC[i].x, FC[i].y); ctx.closePath(); ctx.stroke();
+  // level tag at the leftmost corner, drawn later above the labels
+  let k = 0; for (let i = 1; i < 4; i++) if (FC[i].x < FC[k].x) k = i;
+  const cw = cornerW[k], tp = proj(cw[0] + Math.sign(mid[0] - cw[0]) * 5, y, cw[1] + Math.sign(mid[1] - cw[1]) * 5, T3), ins = insets();
+  tags.push({ l, x: clamp(tp.x, ins.l + 22, W - ins.r - 22), y: clamp(tp.y, ins.t + 20, Hh - ins.b - 20) });
+}
+function drawTags() {
+  tags.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < tags.length; i++) tags[i].y = Math.max(tags[i].y, tags[i - 1].y + 27);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 13px "Barlow Condensed",' + FONT;
+  for (const t of tags) {
+    const tag = t.l === 0 ? 'G' : t.l > 0 ? String(t.l) : 'B' + (-t.l);
+    ctx.fillStyle = INK; roundRectPath(t.x - 12, t.y - 11, 24, 22, 5); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(tag, t.x, t.y + 0.5);
+  }
+  ctx.textAlign = 'left';
+}
+
+// ----- risers: thin grey escalator shafts
+function drawRiser(it) {
+  const rs = it.rs, ya = Math.min(rs.y0, rs.y1), yb = Math.max(rs.y0, rs.y1);
+  const a = proj(rs.x, ya - 0.5, rs.z, T1), b = proj(rs.x, yb + 0.5, rs.z, T2);
+  if (a.d < 1 || b.d < 1) return;
+  const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  const wa = (TUBE_R + 0.5) * a.s, wb = (TUBE_R + 0.5) * b.s;
+  ctx.strokeStyle = '#9BA5B6'; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(a.x + nx * wa, a.y + ny * wa); ctx.lineTo(b.x + nx * wb, b.y + ny * wb);
+  ctx.moveTo(a.x - nx * wa, a.y - ny * wa); ctx.lineTo(b.x - nx * wb, b.y - ny * wb);
+  if (L > 60) {
+    const steps = Math.min(12, Math.floor(L / 20));
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps, px = a.x + dx * f, py = a.y + dy * f, w = lerp(wa, wb, f);
+      ctx.moveTo(px + nx * w, py + ny * w); ctx.lineTo(px - nx * w, py - ny * w);
+    }
+  }
+  ctx.stroke();
+}
+
+// ----- tube runs
+function drawRun(a, b) {
+  ctx.fillStyle = GROUND;
+  for (let i = a; i <= b; i++) {
+    const it = list[i]; if (it.nc) continue;
+    const dx = it.bx - it.ax, dy = it.by - it.ay, L = Math.hypot(dx, dy);
+    if (L < 0.01) continue;
+    const nx = -dy / L, ny = dx / L, ca = it.ar + it.g, cb = it.br + it.g;
+    ctx.beginPath();
+    ctx.moveTo(it.ax + nx * ca, it.ay + ny * ca); ctx.lineTo(it.bx + nx * cb, it.by + ny * cb);
+    ctx.lineTo(it.bx - nx * cb, it.by - ny * cb); ctx.lineTo(it.ax - nx * ca, it.ay - ny * ca);
+    ctx.closePath(); ctx.fill();
+  }
+  for (let i = a; i <= b; i++) {
+    const it = list[i];
+    ctx.fillStyle = it.col; capsulePath(it.ax, it.ay, it.ar, it.bx, it.by, it.br); ctx.fill();
+  }
+}
+
+// ----- cross links: thin dashed walkway
+function drawLink(lk) {
+  const pts = lk.poly.pts; if (pts.length < 2) return;
+  const p0 = proj(pts[0][0], pts[0][1], pts[0][2], T1), s = p0.s;
+  const wpx = Math.max(1.6, 0.13 * s);
+  ctx.beginPath();
+  let started = false;
+  for (const p of pts) { const q = proj(p[0], p[1], p[2], T2); if (q.d < 1) continue; if (!started) { ctx.moveTo(q.x, q.y); started = true; } else ctx.lineTo(q.x, q.y); }
+  ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+  ctx.setLineDash([]); ctx.strokeStyle = GROUND; ctx.lineWidth = wpx + 4; ctx.stroke();
+  ctx.setLineDash([Math.max(4, 0.55 * s), Math.max(3, 0.42 * s)]); ctx.strokeStyle = INK; ctx.lineWidth = wpx; ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+// ----- stations
+function stationAxis(n, P) {                       // screen-space ends of a capsule station
+  let ux, uz;
+  if (n.parent === null) { ux = 1; uz = 0; }
+  else { const d = geo.inDir.get(n.id) || [1, 0, 0]; const l = Math.hypot(d[0], d[2]); if (l < 0.2) { ux = 1; uz = 0; } else { ux = d[0] / l; uz = d[2] / l; } }
+  return [ux, uz];
+}
+function drawStation(it, now) {
+  const n = it.n, P = it.P, kc = it.kc, isRoot = n.parent === null, junction = kc > 1, sc = P.sc;
+  const ring = Math.max(2, RING * P.s) * sc;
+  if (isRoot || junction) {
+    const hw = (isRoot ? 1.15 : 0.82) * P.s * sc, hl = isRoot ? Math.min(2.3, 1.9 + 0.1 * Math.max(0, kc - 1)) : 1.2;
+    const [ux, uz] = stationAxis(n, P), e = Math.max(0, hl - (isRoot ? 1.15 : 0.82));
+    const a = proj(n.pos[0] - ux * e, n.pos[1], n.pos[2] - uz * e, T1), b = proj(n.pos[0] + ux * e, n.pos[1], n.pos[2] + uz * e, T2);
+    const ax = a.x, ay = a.y, bx = b.x, by = b.y, ra = Math.max(hw, 5 * sc), rb = ra;
+    capsulePath(ax, ay, ra + ring, bx, by, rb + ring); ctx.fillStyle = INK; ctx.fill();
+    capsulePath(ax, ay, ra, bx, by, rb); ctx.fillStyle = GROUND; ctx.fill();
+    // line pips: one per line meeting here
+    const cols = [];
+    if (isRoot) { for (const k of map.nodes) if (k.parent === n.id) cols.push(PAL[k.color]); if (!cols.length) cols.push(INK); }
+    else { cols.push(PAL[n.color]); for (const k of map.nodes) if (k.parent === n.id && k.color !== n.color && cols.length < 3) cols.push(PAL[k.color]); }
+    const pr = Math.max(2.2, 0.32 * P.s) * sc;
+    for (let i = 0; i < cols.length; i++) {
+      const f = cols.length === 1 ? 0.5 : i / (cols.length - 1), px = lerp(ax, bx, f), py = lerp(ay, by, f);
+      ctx.fillStyle = cols[i]; ctx.beginPath(); ctx.arc(px, py, pr, 0, TAU); ctx.fill();
+    }
+    P.ex = Math.max(Math.hypot(bx - ax, by - ay) / 2 + ra, P.r);
+  } else {
+    const r = P.r;
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(P.x, P.y, r + ring, 0, TAU); ctx.fill();
+    ctx.fillStyle = GROUND; ctx.beginPath(); ctx.arc(P.x, P.y, r, 0, TAU); ctx.fill();
+    const pr = Math.max(0, 0.3 * P.s * sc);
+    if (pr >= 1.6) { ctx.fillStyle = PAL[n.color]; ctx.beginPath(); ctx.arc(P.x, P.y, pr, 0, TAU); ctx.fill(); }
+    P.ex = r + ring;
+  }
+}
+
+// ----- the traveller on the selected line
+function drawMarker(pt) {
+  const P = proj(pt.p[0], pt.p[1], pt.p[2], T1), q = proj(pt.p[0] + pt.t[0] * 0.5, pt.p[1] + pt.t[1] * 0.5, pt.p[2] + pt.t[2] * 0.5, T2);
+  if (P.d < 1) return;
+  const r = Math.max(3.6, 0.46 * P.s), dx = q.x - P.x, dy = q.y - P.y, L = Math.hypot(dx, dy) || 1, ex = dx / L * r * 0.8, ey = dy / L * r * 0.8;
+  capsulePath(P.x - ex, P.y - ey, r + 2.4, P.x + ex, P.y + ey, r + 2.4); ctx.fillStyle = GROUND; ctx.fill();
+  capsulePath(P.x - ex, P.y - ey, r, P.x + ex, P.y + ey, r); ctx.fillStyle = INK; ctx.fill();
+  ctx.fillStyle = GROUND; ctx.beginPath(); ctx.arc(P.x + ex * 0.6, P.y + ey * 0.6, Math.max(1.3, r * 0.3), 0, TAU); ctx.fill();
+}
+const easeInOut = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+// ----- ghost stop on an otherwise empty map
+function drawGhost(it, now) {
+  const P = it.P, root = map.nodes[0], rp = NP.get(root.id);
+  if (!rp) return;
+  const r = Math.max(ST_R * P.s, 7) * 1.05;
+  ctx.setLineDash([Math.max(5, 0.5 * P.s), Math.max(4, 0.4 * P.s)]); ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, 0.14 * P.s);
+  ctx.beginPath(); ctx.moveTo(rp.x, rp.y); ctx.lineTo(P.x, P.y); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = GROUND; ctx.beginPath(); ctx.arc(P.x, P.y, r + 3, 0, TAU); ctx.fill();
+  ctx.setLineDash([5, 4]); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(P.x, P.y, r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.beginPath();
+  ctx.moveTo(P.x - r * 0.42, P.y); ctx.lineTo(P.x + r * 0.42, P.y); ctx.moveTo(P.x, P.y - r * 0.42); ctx.lineTo(P.x, P.y + r * 0.42); ctx.stroke();
+  P.hr = Math.max(r + 8, 26);
+}
+
+// ----- overlays: selection ring, drop target, connect rings
+function ringAround(n, P, pad, lw, dash) {
+  const isCap = n.parent === null || (geo && (geo.rays.get(n.id) || []).length > 2);
+  ctx.lineWidth = lw; ctx.setLineDash(dash || []);
+  if (isCap) {
+    const kc = map.nodes.filter(k => k.parent === n.id).length, root = n.parent === null;
+    const hw = (root ? 1.15 : 0.82) * P.s * P.sc, hl = root ? Math.min(2.3, 1.9 + 0.1 * Math.max(0, kc - 1)) : 1.2;
+    const [ux, uz] = stationAxis(n, P), e = Math.max(0, hl - (root ? 1.15 : 0.82));
+    const a = proj(n.pos[0] - ux * e, n.pos[1], n.pos[2] - uz * e, T1), b = proj(n.pos[0] + ux * e, n.pos[1], n.pos[2] + uz * e, T2);
+    const r = Math.max(hw, 5) + Math.max(2, RING * P.s) + pad;
+    capsulePath(a.x, a.y, r, b.x, b.y, r); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(P.x, P.y, P.r + Math.max(2, RING * P.s) + pad, 0, TAU); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+function drawOverlays(now) {
+  if (mode === 'connect') {
+    ctx.strokeStyle = INK;
+    for (const n of map.nodes) { if (n.id === sel) continue; const P = NP.get(n.id); if (P.sc < 1) continue; ringAround(n, P, 5, 2, [4, 4]); }
+  }
+  if (hoverId && hoverId !== sel && NP.has(hoverId) && idx.get(hoverId) && !drag) { ctx.strokeStyle = 'rgba(10,13,20,0.32)'; ringAround(idx.get(hoverId), NP.get(hoverId), 4, 3, null); }
+  if (dropTarget && NP.has(dropTarget)) { ctx.strokeStyle = INK; ringAround(idx.get(dropTarget), NP.get(dropTarget), 6, 3, [6, 4]); }
+  if (sel && NP.has(sel) && idx.get(sel)) {
+    const n = idx.get(sel), P = NP.get(sel), pop = clamp((now - selT) / 200, 0, 1), k = 1 - Math.pow(1 - pop, 3);
+    ctx.strokeStyle = GROUND; ringAround(n, P, 6 + 6 * (1 - k), 8, null);
+    ctx.strokeStyle = INK; ringAround(n, P, 6 + 6 * (1 - k), 4, null);
+  }
+}
+let selT = 0, hoverId = null;
+
+// ----- labels
+function placeAndDrawLabels(now, sRef) {
+  labelRects = [];
+  const mobile = W <= 860, base = mobile ? 13 : clamp(Hh / 62, 14, 18), ins = insets();
+  const CELL = 96, hash = new Map();
+  const keyOf = (x, y) => (x + 512) * 2048 + (y + 512);
+  const addRect = r => { for (let gx = Math.floor(r.x / CELL); gx <= Math.floor((r.x + r.w) / CELL); gx++) for (let gy = Math.floor(r.y / CELL); gy <= Math.floor((r.y + r.h) / CELL); gy++) { const k = keyOf(gx, gy); let a = hash.get(k); if (!a) hash.set(k, a = []); a.push(r); } };
+  const hits = (r, owner) => {
+    for (let gx = Math.floor(r.x / CELL); gx <= Math.floor((r.x + r.w) / CELL); gx++) for (let gy = Math.floor(r.y / CELL); gy <= Math.floor((r.y + r.h) / CELL); gy++) {
+      const a = hash.get(keyOf(gx, gy)); if (!a) continue;
+      for (const o of a) if (o.owner !== owner && !(r.x + r.w + 2 < o.x || o.x + o.w + 2 < r.x || r.y + r.h + 2 < o.y || o.y + o.h + 2 < r.y)) return true;
+    }
+    return false;
+  };
+  // station discs are obstacles for every label but their own
+  const order = [];
+  for (const n of map.nodes) {
+    const P = NP.get(n.id);
+    if (P.sc < 0.6 || P.d < 1) continue;
+    const ex = P.ex || P.r;
+    addRect({ x: P.x - ex - 2, y: P.y - Math.max(P.r, ex * 0.6) - 3, w: (ex + 2) * 2, h: Math.max(P.r, ex * 0.6) * 2 + 6, owner: n.id });
+    const kc = (geo.rays.get(n.id) || []).length;
+    const isSel = n.id === sel, isRoot = n.parent === null, isLineStart = n.parent !== null && idx.get(n.parent).parent === null;
+    order.push({ n, P, pr: isSel ? 0 : isRoot ? 1 : kc > 2 ? 2 : isLineStart ? 3 : 4 });
+  }
+  order.sort((a, b) => a.pr - b.pr || a.P.d - b.P.d);
+  const SLOTS = [[1, -1], [1, 1], [-1, -1], [-1, 1], [1, 0], [-1, 0], [0, -1], [0, 1]];
+  const out = [];
+  for (const { n, P, pr } of order) {
+    if (edit && edit.id === n.id) continue;
+    const isSel = n.id === sel, isRoot = n.parent === null;
+    const ds = clamp(Math.pow(P.s / sRef, 0.32), 0.82, 1.18);
+    let fs = base * ds, weight = 600, maxW = mobile ? 118 : 150, maxLines = 2;
+    if (isRoot) { fs = base * 1.22; weight = 700; maxW += 20; }
+    else if (pr === 3) { fs = base * 1.06 * ds; weight = 700; }
+    if (isSel) { fs = base * 1.36; weight = 700; maxW = mobile ? 190 : 230; maxLines = 3; }
+    fs = Math.round(fs * 2) / 2;
+    if (!n.label.trim() && !n.emoji) continue;
+    const L = wrapLabel(n.label, n.emoji, fs, weight, maxW, maxLines);
+    const padX = 6, padY = 3, w = L.w + padX * 2, h = L.lines.length * L.lh + padY * 2;
+    const rays = (geo.rays.get(n.id) || []).map(d => { const q = proj(n.pos[0] + d[0], n.pos[1] + d[1], n.pos[2] + d[2], T3); return Math.atan2(q.y - P.y, q.x - P.x); });
+    const ex = Math.max(P.ex || P.r, P.r), off = ex * 0.62 + 2;
+    const rectFor = s => {
+      let x, y;
+      if (s[0] !== 0 && s[1] !== 0) { x = s[0] > 0 ? P.x + off : P.x - off - w; y = s[1] < 0 ? P.y - off - h : P.y + off; }
+      else if (s[1] === 0) { x = s[0] > 0 ? P.x + ex + 5 : P.x - ex - 5 - w; y = P.y - h / 2; }
+      else { x = P.x - w / 2; y = s[1] < 0 ? P.y - Math.max(P.r, ex * 0.6) - 6 - h : P.y + Math.max(P.r, ex * 0.6) + 6; }
+      return { x, y, w, h, owner: n.id, id: n.id };
+    };
+    const blocked = s => { const a = Math.atan2(s[1], s[0]); for (const r of rays) { let d = Math.abs(a - r) % TAU; if (d > Math.PI) d = TAU - d; if (d < 0.6) return true; } return false; };
+    const inView = r => r.x > ins.l + 2 && r.y > ins.t + 2 && r.x + r.w < W - 2 && r.y + r.h < Hh - ins.b + 2;
+    let chosen = null;
+    const prev = lastSlot.get(n.id), tryList = prev != null ? [SLOTS[prev]].concat(SLOTS.filter((_, i) => i !== prev)) : SLOTS;
+    for (let pass = 0; pass < 2 && !chosen; pass++) {
+      for (const s of tryList) {
+        if (pass === 0 && blocked(s)) continue;
+        const r = rectFor(s);
+        if (!inView(r) && !isSel) continue;
+        if (!hits(r, n.id)) { chosen = r; lastSlot.set(n.id, SLOTS.indexOf(s)); break; }
+      }
+    }
+    if (!chosen && (isSel || isRoot)) {                 // the selected station and the interchange always keep their name
+      let best = null, bc = 1e9;
+      for (const s of SLOTS) { const r = rectFor(s); if (!isSel && !inView(r)) continue; let c = 0; for (const o of labelRects) if (!(r.x + r.w < o.x || o.x + o.w < r.x || r.y + r.h < o.y || o.y + o.h < r.y)) c++; if (c < bc) { bc = c; best = r; } }
+      chosen = best || rectFor(SLOTS[0]);
+    }
+    if (!chosen) continue;
+    chosen.sel = isSel; addRect(chosen);
+    out.push({ r: chosen, L, n, isSel });
+    labelRects.push(chosen);
+  }
+  // paint
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  for (const { r, L, n, isSel } of out) {
+    ctx.fillStyle = 'rgba(255,255,255,0.95)'; roundRectPath(r.x, r.y, r.w, r.h, 5); ctx.fill();
+    ctx.fillStyle = INK; ctx.font = L.weight + ' ' + L.fs + 'px ' + FONT;
+    let ty = r.y + 3 + L.lh / 2;
+    for (let i = 0; i < L.lines.length; i++) { ctx.fillText(L.lines[i], r.x + 6 + L.ew, ty + 0.5); ty += L.lh; }
+    if (L.emoji) {
+      ctx.font = Math.round(L.fs * 1.08) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+      ctx.fillText(L.emoji, r.x + 5, r.y + 3 + L.lh / 2 + 1);
+    }
+  }
+}
+
+// ================= frame loop =================
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - lastNow) / 1000); lastNow = now;
+  let animating = false;
+  if (fly) {
+    const t = clamp((now - fly.t0) / fly.ms, 0, 1), e = 1 - Math.pow(1 - t, 4);
+    for (const k of ['tx', 'ty', 'tz', 'th', 'ph']) cam[k] = lerp(fly.from[k], fly.to[k], e);
+    cam.D = Math.exp(lerp(Math.log(fly.from.D), Math.log(fly.to.D), e));
+    if (t >= 1) fly = null;
+    animating = true;
+  } else if (auto && !reduce) {
+    const t = (now - t0) / 1000, k = clamp((t - 0.4) / 2.7, 0, 1), e = easeOut(k);
+    cam.ph = lerp(START.ph, REST.ph, e);
+    cam.th = START.th + 0.46 * e + 0.34 * clamp((t - 2.6) / 2, 0, 1) * Math.sin((t - 2.6) * 0.3);
+    applyFit(cam.th, cam.ph);
+    animating = true;
+  }
+  if (born.size) { for (const [k, v] of born) if (now - v > GROW_MS + POP_MS + 120) born.delete(k); animating = true; }
+  if (sel && markerPath && !reduce) animating = true;
+  if (sel && now - selT < 260) animating = true;
+  if (!(dirty || animating)) return;
+  dirty = false;
+  render(now);
+  updateOverlay();
+}
+
+// ================= pointer input =================
+const ptrs = new Map();
+let gest = null, lastTap = { t: 0, id: null };
+function markUser() {
+  dismissHint();
+  if (!userTouched) { userTouched = true; auto = false; }
+  if (fly && !(gest && gest.type === 'fly-hold')) fly = null;
+}
+function hitNode(px, py, exclude) {
+  let best = null, bs = 1e9;
+  for (const n of map.nodes) {
+    if (exclude && exclude.has(n.id)) continue;
+    const P = NP.get(n.id); if (!P || P.sc < 0.6 || P.d < 1) continue;
+    const ex = Math.max(P.ex || P.r, P.r), rr = Math.max(ex + 8, 22), dd = Math.hypot(px - P.x, py - P.y);
+    if (dd <= rr) { const sc = dd / rr + P.d * 1e-4; if (sc < bs) { bs = sc; best = n; } }
+  }
+  if (!best) for (const r of labelRects) if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) return idx.get(r.id);
+  return best;
+}
+function hitGhost(px, py) { return ghost && Math.hypot(px - ghost.P.x, py - ghost.P.y) <= Math.max(26, ghost.P.hr || 26); }
+function localXY(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerleave', () => { if (hoverId) { hoverId = null; dirty = true; } });
+cv.addEventListener('pointerdown', e => {
+  if (edit) finishEdit(true);
+  markUser();
+  if (document.activeElement !== cv) cv.focus({ preventScroll: true });
+  const [x, y] = localXY(e);
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  ptrs.set(e.pointerId, { x, y, sx: x, sy: y });
+  if (ptrs.size === 1) {
+    const hit = hitNode(x, y), wantsPan = e.button === 2 || e.button === 1 || e.shiftKey;
+    if (wantsPan) gest = { type: 'pan', moved: false };
+    else if (hit) gest = { type: 'press', id: hit.id, sx: x, sy: y, moved: false, touch: e.pointerType !== 'mouse' };
+    else if (hitGhost(x, y)) gest = { type: 'ghost', sx: x, sy: y };
+    else gest = { type: 'orbit', sx: x, sy: y, moved: false };
+  } else if (ptrs.size === 2) {
+    if (gest && gest.type === 'drag') cancelDrag();
+    const [a, b] = [...ptrs.values()];
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    setupView();
+    gest = { type: 'pinch', d: Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)), D0: cam.D, G: groundAt(mx, my, cam.ty) };
+  }
+  cv.classList.toggle('dragging', gest && gest.type !== 'press');
+});
+cv.addEventListener('pointermove', e => {
+  const [x, y] = localXY(e), p = ptrs.get(e.pointerId);
+  if (!p) { hoverAt(x, y); return; }
+  const dx = x - p.x, dy = y - p.y; p.x = x; p.y = y;
+  if (!gest) return;
+  if (gest.type === 'orbit') {
+    if (!gest.moved && Math.hypot(x - gest.sx, y - gest.sy) < 4) return;
+    gest.moved = true;
+    cam.th -= dx * 0.0062; cam.ph = clamp(cam.ph + dy * 0.0052, minPh(), Math.PI / 2); dirty = true;
+  } else if (gest.type === 'pan') {
+    gest.moved = true; panBy(x - dx, y - dy, x, y);
+  } else if (gest.type === 'press') {
+    const th = gest.touch ? 9 : 5;
+    if (Math.hypot(x - gest.sx, y - gest.sy) >= th) startDrag(gest.id, gest.sx, gest.sy);
+    if (gest.type === 'drag') dragTo(x, y);
+  } else if (gest.type === 'drag') {
+    dragTo(x, y);
+  } else if (gest.type === 'pinch' && ptrs.size >= 2) {
+    const [a, b] = [...ptrs.values()], d = Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    cam.D = clamp(gest.D0 * gest.d / d, 9, 600);          // pinch scales about the ground point first touched
+    setupView();
+    const g = groundAt(mx, my, cam.ty);
+    if (g && gest.G) { cam.tx += gest.G[0] - g[0]; cam.tz += gest.G[1] - g[1]; }
+    dirty = true;
+  }
+});
+function endPointer(e, cancelled) {
+  const p = ptrs.get(e.pointerId); if (!p) return;
+  const [x, y] = localXY(e);
+  ptrs.delete(e.pointerId);
+  const g = gest;
+  if (ptrs.size === 0) {
+    gest = null; cv.classList.remove('dragging');
+    if (!g || cancelled) { if (g && g.type === 'drag') cancelDrag(); return; }
+    if (g.type === 'drag') endDrag();
+    else if (g.type === 'press') tapNode(g.id);
+    else if (g.type === 'ghost') { if (hitGhost(x, y)) addStation(map.nodes[0].id); }
+    else if (g.type === 'orbit' && !g.moved) tapEmpty();
+  } else if (ptrs.size === 1 && g && g.type === 'pinch') {
+    const q = [...ptrs.values()][0]; gest = { type: 'orbit', sx: q.x, sy: q.y, moved: true };
+  }
+}
+cv.addEventListener('pointerup', e => endPointer(e, false));
+cv.addEventListener('pointercancel', e => endPointer(e, true));
+cv.addEventListener('lostpointercapture', e => { if (ptrs.has(e.pointerId)) endPointer(e, true); });
+cv.addEventListener('dblclick', e => { const [x, y] = localXY(e), h = hitNode(x, y); if (h && !(edit && edit.id === h.id)) { select(h.id); startEdit(h.id, false); } });
+cv.addEventListener('wheel', e => {
+  e.preventDefault(); markUser();
+  const [x, y] = localXY(e), k = e.ctrlKey ? 0.012 : (e.deltaMode === 1 ? 0.05 : 0.0016);
+  zoomAt(x, y, Math.exp(clamp(e.deltaY, -240, 240) * k));
+}, { passive: false });
+
+function hoverAt(x, y) {
+  const n = !drag && hitNode(x, y), h = n || (!drag && hitGhost(x, y));
+  cv.classList.toggle('over-node', !!h);
+  const id = n ? n.id : null;
+  if (id !== hoverId) { hoverId = id; dirty = true; }
+}
+function zoomAt(px, py, factor) {
+  const before = groundAt(px, py, cam.ty);
+  cam.D = clamp(cam.D * factor, 9, 600);
+  setupView();
+  const after = groundAt(px, py, cam.ty);
+  if (before && after) { cam.tx += before[0] - after[0]; cam.tz += before[1] - after[1]; }
+  dirty = true;
+}
+function panBy(px0, py0, px1, py1) {
+  setupView();
+  const a = groundAt(px0, py0, cam.ty), b = groundAt(px1, py1, cam.ty);
+  if (a && b) { cam.tx += a[0] - b[0]; cam.tz += a[1] - b[1]; dirty = true; }
+}
+
+// ----- tapping
+function tapNode(id) {
+  if (mode === 'connect') {
+    if (id !== sel) { const nm = MM.toggleLink(map, sel, id); if (nm !== map) { commit(nm); say(MM.hasLink(nm, sel, id) ? 'Connected' : 'Connection removed'); } }
+    setMode('idle'); return;
+  }
+  const now = performance.now();
+  if (lastTap.id === id && now - lastTap.t < 380) { lastTap = { t: 0, id: null }; select(id); startEdit(id, false); return; }
+  lastTap = { t: now, id };
+  select(id);
+}
+function tapEmpty() {
+  if (mode === 'connect') setMode('idle');
+  select(null);
+}
+
+// ----- dragging a station
+function startDrag(id, px, py) {
+  select(id);
+  const n = idx.get(id), g = groundAt(px, py, n.pos[1]);
+  if (!g) return;
+  gest = { type: 'drag', id, base: map, grab: [g[0] - n.pos[0], g[1] - n.pos[2]], y: n.pos[1], moved: false, sub: MM.subtree(map, id) };
+  drag = gest; cv.classList.add('dragging'); hideOverlayRows();
+}
+function dragTo(px, py) {
+  const g = gest; if (!g || g.type !== 'drag') return;
+  const gp = groundAt(px, py, g.y); if (!gp) return;
+  let nx = gp[0] - g.grab[0], nz = gp[1] - g.grab[1];
+  const base = g.base, n = MM.index(base).get(g.id), par = n.parent !== null ? MM.index(base).get(n.parent) : null;
+  if (par) {
+    const vx = nx - par.pos[0], vz = nz - par.pos[2], ang = Math.atan2(vz, vx), k = Math.round(ang / (Math.PI / 4)), diff = Math.abs(ang - k * Math.PI / 4);
+    if (diff < 0.2 && Math.hypot(vx, vz) > 1.5) {
+      const hd = MM.HDIR[MM.mod8(k)], len = Math.hypot(vx, vz);
+      const comp = hd[0] !== 0 && hd[1] !== 0 ? Math.max(1, MM.round2(len / Math.SQRT2)) : Math.max(1.5, MM.round2(len));
+      nx = par.pos[0] + hd[0] * comp; nz = par.pos[2] + hd[1] * comp;
+    } else { nx = MM.round2(nx); nz = MM.round2(nz); }
+  } else { nx = MM.round2(nx); nz = MM.round2(nz); }
+  const dxw = nx - n.pos[0], dzw = nz - n.pos[2];
+  if (dxw === 0 && dzw === 0 && !g.moved) { updateDropTarget(px, py); return; }
+  g.moved = true;
+  const nm = MM.moveSubtree(base, g.id, [dxw, 0, dzw]);
+  map = nm; rebuild(); updateDropTarget(px, py); dirty = true;
+}
+function updateDropTarget(px, py) {
+  const g = gest; if (!g || g.type !== 'drag') return;
+  const h = hitNode(px, py, g.sub);
+  dropTarget = h && h.id !== idx.get(g.id).parent ? h.id : null;
+}
+function endDrag() {
+  const g = drag; drag = null; const tgt = dropTarget; dropTarget = null;
+  if (!g) return;
+  if (tgt) {
+    const nm = MM.reparent(g.base, g.id, tgt);
+    map = g.base; rebuild();
+    if (nm !== g.base) { hist.push(g.base); map = nm; for (const k of MM.subtree(nm, g.id)) born.set(k, performance.now() - GROW_MS); rebuild(); save(); renderLegend(); syncButtons(); say('Moved to ' + (idx.get(tgt).label || 'station')); }
+  } else if (g.moved) { hist.push(g.base); save(); renderLegend(); syncButtons(); }
+  else { map = g.base; rebuild(); }
+  dirty = true;
+}
+function cancelDrag() {
+  if (!drag) return;
+  map = drag.base; drag = null; dropTarget = null; rebuild(); dirty = true; cv.classList.remove('dragging');
+}
+
+// ================= selection and actions =================
+function select(id, pan) {
+  if (id && !idx.has(id)) id = null;
+  if (id !== sel) { closePanel(); if (mode === 'connect') setMode('idle'); }
+  sel = id; selT = performance.now(); rowBelow = true; dimsDirty = true;
+  markerPath = sel ? MM.lineChain(geo, map, sel) : null;
+  if (id) { dismissHint(); const n = idx.get(id); say((n.label || 'Station') + ' selected'); if (pan) ensureVisible(id); }
+  renderLegend(); dirty = true; updateOverlay();
+}
+function ensureVisible(id) {
+  const P = NP.get(id), n = idx.get(id); if (!P || !n) return;
+  const ins = insets(), m = 80;
+  if (P.d > 1 && P.x > ins.l + m && P.x < W - ins.r - m && P.y > ins.t + m && P.y < Hh - ins.b - m) return;
+  const f = fitFor(cam.th, cam.ph, mapPoints(), W <= 860 ? 40 : 84);
+  if (f.D <= cam.D * 1.7) flyTo({ tx: f.t[0], ty: f.t[1], tz: f.t[2], D: Math.max(f.D, cam.D) }, 700);   // a growing map stays whole in view
+  else panTo(n.pos[0], n.pos[1], n.pos[2]);                                                           // a big map follows the new station
+}
+function say(t) { $('live').textContent = t; }
+function dismissHint() { if (!hintGone) { hintGone = true; $('hint').classList.add('gone'); } }
+function setMode(m) {
+  mode = m; cv.classList.toggle('linking', m === 'connect');
+  $('banner').hidden = m !== 'connect';
+  const b = document.querySelector('[data-act="connect"]'); b.setAttribute('aria-pressed', m === 'connect' ? 'true' : 'false');
+  dirty = true;
+}
+function addStation(parentId) {
+  finishEdit(true); dismissHint();
+  const r = MM.addChild(map, parentId, '');
+  if (!r.id) return;
+  hist.push(map);
+  setMap(r.map); render(performance.now()); select(r.id, true); startEdit(r.id, true);
+}
+function addSibling(id) {
+  const n = idx.get(id); if (!n) return;
+  addStation(n.parent !== null ? n.parent : id);
+}
+function deleteSel() {
+  if (!sel) return;
+  const n = idx.get(sel); if (!n || n.parent === null) return;
+  const parent = n.parent, nm = MM.removeSubtree(map, sel);
+  commit(nm); select(parent); say('Station deleted. Undo to bring it back.');
+}
+function recolorSel(c) { if (sel) { commit(MM.recolor(map, sel, c)); syncPanels(); } }
+function setEmojiSel(e) { if (sel) { commit(MM.setEmoji(map, sel, e)); syncPanels(); } }
+function levelSel(dl) {
+  if (!sel) return;
+  const n = idx.get(sel); if (!n || n.parent === null) return;
+  const lv = MM.levelOf(n.pos[1]) + dl;
+  if (lv < -3 || lv > 5) return;
+  commit(MM.shiftLevel(map, sel, dl)); syncPanels();
+}
+function newMap() {
+  finishEdit(true); closePanel(); setMode('idle');
+  commit(MM.newMap()); select(null);
+  userTouched = true; auto = false; hintGone = false; $('hint').classList.remove('gone'); syncHint();
+  const r = fitFor(cam.th, Math.max(REST.ph, minPh()), mapPoints(), 84);
+  flyTo({ tx: r.t[0], ty: r.t[1], tz: r.t[2], D: r.D, ph: Math.max(REST.ph, minPh()) }, 700);
+}
+function syncHint() { $('hint').textContent = map.nodes.length === 1 ? 'Select + to add a station' : 'Select a station'; }
+
+// ================= label editing =================
+const ed = $('editor');
+function startEdit(id, isNew) {
+  const n = idx.get(id); if (!n) return;
+  closePanel();
+  edit = { id, isNew, orig: n.label, before: isNew ? null : map };
+  ed.value = n.label; ed.classList.add('on'); placeEditor(); hideOverlayRows();
+  ed.focus({ preventScroll: true }); if (!isNew) ed.select();
+  dirty = true;
+}
+function finishEdit(commitIt, cancel) {
+  if (!edit) return;
+  const e = edit; edit = null;
+  const n = idx.get(e.id);
+  ed.classList.remove('on'); ed.blur();
+  const text = ed.value.trim();
+  if (e.isNew) {
+    if (cancel) {                                           // Escape on a station you just made drops it, without an undo step
+      if (n) { hist.discardLast(); const nm = MM.removeSubtree(map, e.id); setMap(nm); select(n.parent); }
+    } else { map = MM.setLabel(map, e.id, text || 'New station'); rebuild(); save(); }
+  } else if (n) {
+    if (cancel || text === e.orig || !text) { if (n.label !== e.orig) { map = MM.setLabel(map, e.id, e.orig); rebuild(); } }
+    else { hist.push(e.before); map = MM.setLabel(map, e.id, text); rebuild(); save(); }
+  }
+  renderLegend(); syncButtons(); dirty = true; labelCache.clear();
+  if (!cancel) cv.focus({ preventScroll: true });
+}
+ed.addEventListener('input', () => {
+  if (!edit) return;
+  map = MM.setLabel(map, edit.id, ed.value); idx = MM.index(map); dirty = true;
+});
+ed.addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'Enter') { e.preventDefault(); const id = edit && edit.id; finishEdit(true); if (id && idx.has(id)) select(id); }
+  else if (e.key === 'Escape') { e.preventDefault(); finishEdit(false, true); }
+  else if (e.key === 'Tab') { e.preventDefault(); const id = edit && edit.id; finishEdit(true); if (id && idx.has(id)) addStation(id); }
+  else if (e.key === 'z' && (e.metaKey || e.ctrlKey)) { /* let the field undo its own text */ }
+});
+ed.addEventListener('blur', () => { if (edit) finishEdit(true); });
+function placeEditor() {
+  if (!edit) return;
+  const P = NP.get(edit.id), vv = window.visualViewport;
+  const narrow = W <= 860 || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  if (narrow) {
+    const w = (vv ? vv.width : W) - 16;
+    ed.style.width = w + 'px'; ed.style.left = ((vv ? vv.offsetLeft : 0) + 8) + 'px'; ed.style.top = ((vv ? vv.offsetTop : 0) + 10) + 'px';
+  } else if (P) {
+    const w = 236, ins = insets();
+    ed.style.width = w + 'px';
+    ed.style.left = clamp(P.x + 10, ins.l + 8, W - w - 8) + 'px';
+    ed.style.top = clamp(P.y - 62, 8, Hh - 60) + 'px';
+  }
+}
+if (window.visualViewport) { visualViewport.addEventListener('resize', placeEditor); visualViewport.addEventListener('scroll', placeEditor); }
+
+// ================= DOM chrome =================
+const actionsEl = $('actions'), pColour = $('panelColour'), pEmoji = $('panelEmoji'), pLevel = $('panelLevel');
+const PANELS = { colour: pColour, emoji: pEmoji, level: pLevel };
+function buildPanels() {
+  PAL.forEach((c, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sw'; b.style.background = c;
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-label', PAL_NAME[i]); b.title = PAL_NAME[i];
+    b.addEventListener('click', () => recolorSel(i)); pColour.appendChild(b);
+  });
+  EMOJIS.forEach(em => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'eb'; b.textContent = em;
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-label', 'Pictogram ' + em);
+    b.addEventListener('click', () => setEmojiSel(em)); pEmoji.appendChild(b);
+  });
+  const none = document.createElement('button'); none.type = 'button'; none.className = 'eb'; none.dataset.none = '1';
+  none.setAttribute('role', 'radio'); none.setAttribute('aria-label', 'No pictogram'); none.title = 'No pictogram';
+  none.innerHTML = '<svg class="ic"><use href="#i-none"/></svg>'; none.addEventListener('click', () => setEmojiSel(null)); pEmoji.appendChild(none);
+}
+buildPanels();
+function syncPanels() {
+  const n = sel && idx.get(sel); if (!n) return;
+  [...pColour.children].forEach((b, i) => b.setAttribute('aria-checked', n.color === i ? 'true' : 'false'));
+  [...pEmoji.children].forEach(b => { const none = b.dataset.none; b.setAttribute('aria-checked', (none ? !n.emoji : b.textContent === n.emoji) ? 'true' : 'false'); });
+  const lv = MM.levelOf(n.pos[1]);
+  pLevel.children[0].disabled = lv >= 5; pLevel.children[1].disabled = lv <= -3;
+}
+function openPanel(name) {
+  if (panel === name) { closePanel(); return; }
+  closePanel(); panel = name; PANELS[name].hidden = false; syncPanels(); dimsDirty = true;
+  const b = document.querySelector('[data-act="' + name + '"]'); if (b) b.setAttribute('aria-pressed', 'true');
+  updateOverlay();
+}
+function closePanel() {
+  if (!panel) return;
+  PANELS[panel].hidden = true;
+  const b = document.querySelector('[data-act="' + panel + '"]'); if (b) b.setAttribute('aria-pressed', 'false');
+  panel = null; dimsDirty = true;
+}
+actionsEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || !sel) return;
+  const a = b.dataset.act;
+  if (a === 'add') { addStation(sel); }
+  else if (a === 'rename') { startEdit(sel, false); }
+  else if (a === 'colour' || a === 'emoji' || a === 'level') { openPanel(a); }
+  else if (a === 'connect') { closePanel(); setMode(mode === 'connect' ? 'idle' : 'connect'); }
+  else if (a === 'delete') { deleteSel(); }
+});
+pLevel.addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (b && !b.disabled) levelSel(+b.dataset.lv); });
+
+let rowSig = '', rowBelow = true, dimsDirty = true, rowW = 300, panelW = 0, panelH = 0;
+function updateOverlay() {
+  const n = sel && idx.get(sel), P = n && NP.get(sel);
+  if (edit) { placeEditor(); }
+  const show = !!(n && P && !edit && !drag && !(gest && gest.type === 'drag'));
+  if (!show) { hideOverlayRows(); return; }
+  if (actionsEl.hidden) { actionsEl.hidden = false; }
+  if (panel && PANELS[panel].hidden) PANELS[panel].hidden = false;
+  const isRoot = n.parent === null;
+  const sig = isRoot ? 'r' : 'n';
+  if (sig !== rowSig) {
+    rowSig = sig; dimsDirty = true;
+    for (const b of actionsEl.children) { const a = b.dataset.act; b.hidden = isRoot && (a === 'delete' || a === 'colour' || a === 'level'); }
+  }
+  const pnl = panel ? PANELS[panel] : null;
+  if (dimsDirty) { rowW = actionsEl.offsetWidth || 300; panelW = pnl ? pnl.offsetWidth : 0; panelH = pnl ? pnl.offsetHeight : 0; dimsDirty = false; }
+  const ins = insets(), rw = rowW, rh = 44, ph = pnl ? panelH + 10 : 0;
+  const gap = Math.max(P.ex || P.r, P.r) + 20;
+  const x = clamp(P.x - rw / 2, ins.l + 8, W - rw - 8);
+  const covered = y0 => { let c = 0; for (const [id, Q] of NP) if (id !== sel && Q.x > x - 10 && Q.x < x + rw + 10 && Q.y > y0 - 6 && Q.y < y0 + rh + ph + 6) c++; return c; };
+  const topBelow = P.y + gap, topAbove = P.y - gap - rh - ph;
+  const okBelow = topBelow + rh + ph <= Hh - ins.b - 4, okAbove = topAbove >= 6;
+  if (!okBelow && okAbove) rowBelow = false;
+  else if (!okAbove && okBelow) rowBelow = true;
+  else { const cb = covered(topBelow), ca = covered(topAbove); if (rowBelow && ca + 1 < cb) rowBelow = false; else if (!rowBelow && cb + 1 < ca) rowBelow = true; }
+  const below = rowBelow, y = below ? topBelow : topAbove + ph;
+  actionsEl.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(clamp(y, 6, Hh - rh - 6)) + 'px)';
+  if (pnl) {
+    const pw = panelW, py = below ? y + rh + 10 : y - panelH - 10;
+    pnl.style.transform = 'translate(' + Math.round(clamp(P.x - pw / 2, ins.l + 8, W - pw - 8)) + 'px,' + Math.round(clamp(py, 6, Hh - panelH - 6)) + 'px)';
+  }
+}
+function hideOverlayRows() {
+  actionsEl.hidden = true;
+  for (const k in PANELS) PANELS[k].hidden = true;
+}
+
+function renderLegend() {
+  const root = MM.rootOf(map), lines = map.nodes.filter(n => n.parent === root.id);
+  const cur = sel ? MM.lineRootOf(map, sel) : null;
+  const sig = lines.map(n => n.id + n.color + n.label + (n.emoji || '') + (cur && cur.id === n.id ? '*' : '')).join('|');
+  const ul = $('legendList');
+  if (ul.dataset.sig === sig) return;
+  ul.dataset.sig = sig; ul.textContent = '';
+  for (const n of lines) {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.className = 'lbtn'; b.setAttribute('aria-current', cur && cur.id === n.id ? 'true' : 'false');
+    b.innerHTML = '<svg viewBox="0 0 36 18" aria-hidden="true"><rect x="1" y="3" width="34" height="12" rx="6" fill="' + PAL[n.color] + '"/><circle cx="12" cy="9" r="5.2" fill="#fff" stroke="' + INK + '" stroke-width="2.2"/></svg>';
+    const sp = document.createElement('span'); sp.textContent = (n.emoji ? n.emoji + ' ' : '') + (n.label || 'Untitled'); b.appendChild(sp);
+    b.title = n.label; b.setAttribute('aria-label', 'Go to line ' + (n.label || 'Untitled'));
+    b.addEventListener('click', () => { markUser(); select(n.id); flyToLine(n); });
+    li.appendChild(b); ul.appendChild(li);
+  }
+  $('legend').hidden = lines.length === 0;
+}
+function syncButtons() {
+  const set = (id, on) => $(id).setAttribute('aria-disabled', on ? 'false' : 'true');
+  set('bUndo', hist.canUndo()); set('bRedo', hist.canRedo());
+}
+const guard = fn => e => { if (e.currentTarget.getAttribute('aria-disabled') === 'true') return; fn(e); };
+$('bUndo').addEventListener('click', guard(undo));
+$('bRedo').addEventListener('click', guard(redo));
+$('bCentre').addEventListener('click', () => { markUser(); recentre(); });
+$('bNew').addEventListener('click', () => { markUser(); newMap(); });
+
+// ================= keyboard =================
+window.addEventListener('keydown', e => {
+  const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA');
+  if (typing) return;
+  const mod = e.metaKey || e.ctrlKey;
+  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); markUser(); e.shiftKey ? redo() : undo(); return; }
+  if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); markUser(); redo(); return; }
+  if (mod || e.altKey) return;
+  const onStage = t === document.body || t === cv;
+  if (e.key === 'Escape') { markUser(); if (panel) closePanel(); else if (mode === 'connect') setMode('idle'); else select(null); return; }
+  if (!sel) {
+    if (onStage && e.key.startsWith('Arrow')) { e.preventDefault(); markUser(); select(MM.rootOf(map).id); return; }
+    if (onStage && e.key === 'Tab' && !e.shiftKey && map.nodes.length === 1) { e.preventDefault(); markUser(); select(map.nodes[0].id); addStation(map.nodes[0].id); } return; }
+  if (e.key === 'F2') { e.preventDefault(); markUser(); startEdit(sel, false); return; }
+  if (!onStage) return;
+  if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); markUser(); addStation(sel); }
+  else if (e.key === 'Enter') { e.preventDefault(); markUser(); addSibling(sel); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); markUser(); deleteSel(); }
+  else if (e.key.startsWith('Arrow')) {
+    e.preventDefault(); markUser();
+    const n = idx.get(sel), kids = MM.childrenOf(map, sel), sibs = n.parent !== null ? MM.childrenOf(map, n.parent) : [], si = sibs.findIndex(s => s.id === sel);
+    if (e.key === 'ArrowUp' && n.parent !== null) select(n.parent, true);
+    else if (e.key === 'ArrowDown' && kids.length) select(kids[0].id, true);
+    else if (e.key === 'ArrowLeft' && sibs.length > 1) select(sibs[(si + sibs.length - 1) % sibs.length].id, true);
+    else if (e.key === 'ArrowRight' && sibs.length > 1) select(sibs[(si + 1) % sibs.length].id, true);
+  }
+});
+
+// ================= boot =================
+function resize() {
+  const r = cv.getBoundingClientRect();
+  W = Math.max(1, Math.round(r.width)); Hh = Math.max(1, Math.round(r.height));
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr);
+  if (!userTouched && (reduce || auto)) applyFit(cam.th, cam.ph);
+  dirty = true; labelCache.clear();
+}
+new ResizeObserver(resize).observe(cv);
+window.addEventListener('resize', resize);
+resize();
+rebuild(); renderLegend(); syncButtons(); syncHint();
+REST.ph = Hh > W ? 0.92 : 0.72;
+START.th = pickBaseTheta(); REST.th = START.th;
+if (reduce) { cam.th = REST.th + 0.4; cam.ph = REST.ph; auto = false; applyFit(cam.th, cam.ph); }
+else { cam.th = START.th; cam.ph = START.ph; applyFit(cam.th, cam.ph); }
+if (document.fonts && document.fonts.load) {
+  Promise.all(['600 14px "Barlow Semi Condensed"', '700 14px "Barlow Semi Condensed"', '700 14px "Barlow Condensed"'].map(f => document.fonts.load(f)))
+    .then(() => { labelCache.clear(); dirty = true; }).catch(() => {});
+  document.fonts.ready.then(() => { labelCache.clear(); dirty = true; });
+}
+t0 = performance.now(); lastNow = t0;
+requestAnimationFrame(frame);
+// test hook for headless checks: state, projected positions, render cost. Safe to delete.
+window.__mm = {
+  state: () => ({ map, sel, mode, auto, gest: gest && gest.type, ptrs: ptrs.size, cam: { ...cam }, W, Hh, edit: !!edit, panel }),
+  screen: id => { const P = NP.get(id); return P ? { x: P.x, y: P.y, r: P.r } : null; },
+  ghost: () => ghost && { x: ghost.P.x, y: ghost.P.y },
+  edges: () => geo.edges.size,
+  bench: n => { const t = performance.now(); for (let i = 0; i < n; i++) render(performance.now()); return { ms: (performance.now() - t) / n, items: list.length }; }
+};
+})();
+</script>
+</body>
+</html>

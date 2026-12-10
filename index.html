@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D mind map: four directions</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", sans-serif; background: #eef0f2; color: #14171a; }
+  main { max-width: 1180px; margin: 0 auto; padding: 48px 24px 72px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .lede { margin: 0 0 36px; max-width: 62ch; color: #3d454d; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); }
+  a { display: block; color: inherit; text-decoration: none; border-radius: 10px; }
+  a:focus-visible { outline: 3px solid #14171a; outline-offset: 4px; }
+  img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; border: 1px solid #c9ced3; transition: transform .25s cubic-bezier(.16,1,.3,1); }
+  a:hover img { transform: translateY(-3px); }
+  h2 { font-size: 19px; margin: 14px 0 2px; }
+  p { margin: 0; color: #3d454d; max-width: 58ch; }
+  .watch { margin-top: 6px; font-size: 14px; color: #4a535c; }
+  @media (prefers-reduced-motion: reduce) { img { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>3D mind map: four directions</h1>
+  <p class="lede">Each one is a working prototype with the same features. Open it, add a few thoughts, drag things around, then pick the one to finish. Try them on a phone too.</p>
+  <ul>
+    <li><a href="designs/01-survey.html">
+      <img src="designs/previews/01-survey.png" alt="Fluorescent flags on poles over a blue gridded ground">
+      <h2>1. Survey drawing</h2>
+      <p>Thoughts are flags planted on a drafting sheet. Height shows depth in the tree.</p>
+      <p class="watch">Watch for: can you tell which flag belongs to which parent?</p>
+    </a></li>
+    <li><a href="designs/02-mobile.html">
+      <img src="designs/previews/02-mobile.png" alt="A hanging mobile of painted shapes casting a shadow on a grey wall">
+      <h2>2. Hanging mobile</h2>
+      <p>Thoughts are painted shapes on a kinetic sculpture that sways, rebalances and throws shadows.</p>
+      <p class="watch">Watch for: label size, and how it feels with many nodes.</p>
+    </a></li>
+    <li><a href="designs/03-molecule.html">
+      <img src="designs/previews/03-molecule.png" alt="Glossy plastic spheres joined by rods on a red background">
+      <h2>3. Model kit</h2>
+      <p>Thoughts are glossy plastic atoms that snap together and wobble when you tug them.</p>
+      <p class="watch">Watch for: label crowding on a phone.</p>
+    </a></li>
+    <li><a href="designs/04-transit.html">
+      <img src="designs/previews/04-transit.png" alt="A metro diagram with coloured lines tilted into 3D">
+      <h2>4. Transit map</h2>
+      <p>Opens as a flat metro diagram, then tilts into stacked levels. Each branch is a line.</p>
+      <p class="watch">Watch for: does it feel 3D enough once it tilts?</p>
+    </a></li>
+  </ul>
+</main>
+</body>
+</html>

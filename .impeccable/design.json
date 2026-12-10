@@ -1,0 +1,534 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T23:24:09Z",
+  "title": "Design System: 3D Mind Map",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "primary",
+        "displayName": "Sign Black",
+        "canonical": "#0A0D14",
+        "tonalRamp": [
+          "oklch(15% 0.004 267)",
+          "oklch(26% 0.007 267)",
+          "oklch(38% 0.010 267)",
+          "oklch(49% 0.013 267)",
+          "oklch(61% 0.016 267)",
+          "oklch(72% 0.013 267)",
+          "oklch(84% 0.010 267)",
+          "oklch(95% 0.007 267)"
+        ]
+      },
+      "ground": {
+        "role": "primary",
+        "displayName": "Enamel White",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(49% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(72% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "line-red": {
+        "role": "secondary",
+        "displayName": "Line Red",
+        "canonical": "#E4262D",
+        "tonalRamp": [
+          "oklch(15% 0.055 26)",
+          "oklch(26% 0.098 26)",
+          "oklch(38% 0.140 26)",
+          "oklch(49% 0.182 26)",
+          "oklch(61% 0.219 26)",
+          "oklch(72% 0.177 26)",
+          "oklch(84% 0.134 26)",
+          "oklch(95% 0.092 26)"
+        ]
+      },
+      "line-blue": {
+        "role": "secondary",
+        "displayName": "Line Blue",
+        "canonical": "#0B6FD6",
+        "tonalRamp": [
+          "oklch(15% 0.045 255)",
+          "oklch(26% 0.079 255)",
+          "oklch(38% 0.112 255)",
+          "oklch(49% 0.146 255)",
+          "oklch(61% 0.176 255)",
+          "oklch(72% 0.142 255)",
+          "oklch(84% 0.108 255)",
+          "oklch(95% 0.074 255)"
+        ]
+      },
+      "line-yellow": {
+        "role": "secondary",
+        "displayName": "Line Yellow",
+        "canonical": "#FFC600",
+        "tonalRamp": [
+          "oklch(15% 0.044 88)",
+          "oklch(26% 0.077 88)",
+          "oklch(38% 0.110 88)",
+          "oklch(49% 0.143 88)",
+          "oklch(61% 0.172 88)",
+          "oklch(72% 0.139 88)",
+          "oklch(84% 0.106 88)",
+          "oklch(95% 0.073 88)"
+        ]
+      },
+      "line-green": {
+        "role": "secondary",
+        "displayName": "Line Green",
+        "canonical": "#00A859",
+        "tonalRamp": [
+          "oklch(15% 0.041 153)",
+          "oklch(26% 0.073 153)",
+          "oklch(38% 0.104 153)",
+          "oklch(49% 0.136 153)",
+          "oklch(61% 0.163 153)",
+          "oklch(72% 0.132 153)",
+          "oklch(84% 0.100 153)",
+          "oklch(95% 0.069 153)"
+        ]
+      },
+      "line-violet": {
+        "role": "secondary",
+        "displayName": "Line Violet",
+        "canonical": "#8A3FCF",
+        "tonalRamp": [
+          "oklch(15% 0.053 304)",
+          "oklch(26% 0.093 304)",
+          "oklch(38% 0.134 304)",
+          "oklch(49% 0.174 304)",
+          "oklch(61% 0.209 304)",
+          "oklch(72% 0.169 304)",
+          "oklch(84% 0.129 304)",
+          "oklch(95% 0.088 304)"
+        ]
+      },
+      "line-orange": {
+        "role": "secondary",
+        "displayName": "Line Orange",
+        "canonical": "#FF7F11",
+        "tonalRamp": [
+          "oklch(15% 0.046 52)",
+          "oklch(26% 0.081 52)",
+          "oklch(38% 0.117 52)",
+          "oklch(49% 0.152 52)",
+          "oklch(61% 0.183 52)",
+          "oklch(72% 0.147 52)",
+          "oklch(84% 0.112 52)",
+          "oklch(95% 0.077 52)"
+        ]
+      },
+      "ink-raised": {
+        "role": "neutral",
+        "displayName": "Raised Ink",
+        "canonical": "#222836",
+        "tonalRamp": [
+          "oklch(15% 0.007 267)",
+          "oklch(26% 0.012 267)",
+          "oklch(38% 0.017 267)",
+          "oklch(49% 0.023 267)",
+          "oklch(61% 0.027 267)",
+          "oklch(72% 0.022 267)",
+          "oklch(84% 0.017 267)",
+          "oklch(95% 0.011 267)"
+        ]
+      },
+      "stop-red": {
+        "role": "tertiary",
+        "displayName": "Stop Red",
+        "canonical": "#C71C23",
+        "tonalRamp": [
+          "oklch(15% 0.051 26)",
+          "oklch(26% 0.089 26)",
+          "oklch(38% 0.128 26)",
+          "oklch(49% 0.166 26)",
+          "oklch(61% 0.200 26)",
+          "oklch(72% 0.161 26)",
+          "oklch(84% 0.123 26)",
+          "oklch(95% 0.084 26)"
+        ]
+      },
+      "hair": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#D5DBE6",
+        "tonalRamp": [
+          "oklch(15% 0.004 263)",
+          "oklch(26% 0.007 263)",
+          "oklch(38% 0.010 263)",
+          "oklch(49% 0.013 263)",
+          "oklch(61% 0.016 263)",
+          "oklch(72% 0.013 263)",
+          "oklch(84% 0.010 263)",
+          "oklch(95% 0.007 263)"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "Wash",
+        "canonical": "#EEF2F8",
+        "tonalRamp": [
+          "oklch(15% 0.002 258)",
+          "oklch(26% 0.004 258)",
+          "oklch(38% 0.006 258)",
+          "oklch(49% 0.007 258)",
+          "oklch(61% 0.009 258)",
+          "oklch(72% 0.007 258)",
+          "oklch(84% 0.006 258)",
+          "oklch(95% 0.004 258)"
+        ]
+      },
+      "deck-wash": {
+        "role": "neutral",
+        "displayName": "Deck Wash",
+        "canonical": "#F0F3FA",
+        "tonalRamp": [
+          "oklch(15% 0.002 267)",
+          "oklch(26% 0.004 267)",
+          "oklch(38% 0.006 267)",
+          "oklch(49% 0.008 267)",
+          "oklch(61% 0.010 267)",
+          "oklch(72% 0.008 267)",
+          "oklch(84% 0.006 267)",
+          "oklch(95% 0.004 267)"
+        ]
+      },
+      "deck-edge": {
+        "role": "neutral",
+        "displayName": "Deck Edge",
+        "canonical": "#C7CFDD",
+        "tonalRamp": [
+          "oklch(15% 0.005 262)",
+          "oklch(26% 0.009 262)",
+          "oklch(38% 0.013 262)",
+          "oklch(49% 0.018 262)",
+          "oklch(61% 0.021 262)",
+          "oklch(72% 0.017 262)",
+          "oklch(84% 0.013 262)",
+          "oklch(95% 0.009 262)"
+        ]
+      },
+      "deck-wash-active": {
+        "role": "neutral",
+        "displayName": "Active Deck Wash",
+        "canonical": "#E5ECF7",
+        "tonalRamp": [
+          "oklch(15% 0.004 259)",
+          "oklch(26% 0.007 259)",
+          "oklch(38% 0.011 259)",
+          "oklch(49% 0.014 259)",
+          "oklch(61% 0.016 259)",
+          "oklch(72% 0.013 259)",
+          "oklch(84% 0.010 259)",
+          "oklch(95% 0.007 259)"
+        ]
+      },
+      "deck-edge-active": {
+        "role": "neutral",
+        "displayName": "Active Deck Edge",
+        "canonical": "#8D9AB2",
+        "tonalRamp": [
+          "oklch(15% 0.010 263)",
+          "oklch(26% 0.017 263)",
+          "oklch(38% 0.024 263)",
+          "oklch(49% 0.032 263)",
+          "oklch(61% 0.038 263)",
+          "oklch(72% 0.031 263)",
+          "oklch(84% 0.023 263)",
+          "oklch(95% 0.016 263)"
+        ]
+      },
+      "riser": {
+        "role": "neutral",
+        "displayName": "Riser Grey",
+        "canonical": "#9BA5B6",
+        "tonalRamp": [
+          "oklch(15% 0.007 261)",
+          "oklch(26% 0.012 261)",
+          "oklch(38% 0.017 261)",
+          "oklch(49% 0.022 261)",
+          "oklch(61% 0.027 261)",
+          "oklch(72% 0.022 261)",
+          "oklch(84% 0.017 261)",
+          "oklch(95% 0.011 261)"
+        ]
+      },
+      "placeholder": {
+        "role": "neutral",
+        "displayName": "Placeholder",
+        "canonical": "#5A6372",
+        "tonalRamp": [
+          "oklch(15% 0.007 261)",
+          "oklch(26% 0.012 261)",
+          "oklch(38% 0.017 261)",
+          "oklch(49% 0.022 261)",
+          "oklch(61% 0.026 261)",
+          "oklch(72% 0.021 261)",
+          "oklch(84% 0.016 261)",
+          "oklch(95% 0.011 261)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "sign": {
+        "displayName": "Sign",
+        "purpose": "Hint and banner signs, confirm buttons, legend heading. Uppercase."
+      },
+      "sign-title": {
+        "displayName": "Sign Title",
+        "purpose": "The question on a confirm sign. Uppercase."
+      },
+      "sign-quiet": {
+        "displayName": "Sign Quiet",
+        "purpose": "Passive status chips. Uppercase."
+      },
+      "level-tile": {
+        "displayName": "Level Tile",
+        "purpose": "Level codes and roundel numerals."
+      },
+      "station": {
+        "displayName": "Station",
+        "purpose": "Station names, legend rows, the label editor. Sentence case."
+      },
+      "helper": {
+        "displayName": "Helper",
+        "purpose": "One explanatory line under a confirm title."
+      }
+    },
+    "shadows": [
+      {
+        "name": "sign-keyline",
+        "value": "inset 0 0 0 1.5px #0A0D14, inset 0 0 0 3px rgba(255,255,255,.85)",
+        "purpose": "White inset keyline on every ink sign plate. A ring, not a shadow."
+      },
+      {
+        "name": "button-casing",
+        "value": "0 0 0 2px #FFFFFF, inset 0 0 0 1.5px #0A0D14, inset 0 0 0 3px rgba(255,255,255,.8)",
+        "purpose": "Action buttons: white casing against the map plus the keyline."
+      },
+      {
+        "name": "selected-ring",
+        "value": "0 0 0 3px #FFFFFF, 0 0 0 6px #0A0D14",
+        "purpose": "The chosen colour swatch."
+      },
+      {
+        "name": "editing-ring",
+        "value": "0 0 0 3px #FFFFFF, 0 0 0 6px #0B6FD6",
+        "purpose": "The label editor while naming a station."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-chrome",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "Easing for every chrome state transition."
+      },
+      {
+        "name": "duration-state",
+        "value": "150ms",
+        "purpose": "Hover, press and pressed-state changes on controls."
+      },
+      {
+        "name": "duration-sign",
+        "value": "350ms",
+        "purpose": "A sign leaving: fade and 8px drop."
+      },
+      {
+        "name": "opening-hold",
+        "value": "450ms",
+        "purpose": "The map holds near top-down before tilting."
+      },
+      {
+        "name": "opening-tilt",
+        "value": "2350ms cubic ease-in-out",
+        "purpose": "The flat diagram tilts into perspective."
+      },
+      {
+        "name": "sway",
+        "value": "0.14rad amplitude, sin(0.3t)",
+        "purpose": "Slow idle yaw that reveals stacked levels; stops on interaction and under reduced motion."
+      },
+      {
+        "name": "line-draw",
+        "value": "560ms quartic ease-out",
+        "purpose": "A new line segment draws on along its heading."
+      },
+      {
+        "name": "station-pop",
+        "value": "240ms ease-out-back (overshoot 1.7)",
+        "purpose": "A new station scales in."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition-duration .01ms; no opening tilt, sway or train",
+        "purpose": "The map lands on its final pose."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "860px"
+      },
+      {
+        "name": "narrow",
+        "value": "389px"
+      },
+      {
+        "name": "tiny",
+        "value": "359px"
+      },
+      {
+        "name": "compact-short",
+        "value": "860px wide and 520px tall"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Wayfinding Strip",
+      "kind": "nav",
+      "refersTo": "strip-button",
+      "description": "The permanent ink toolbar: icon-only buttons divided by thin white rules inside a white keyline.",
+      "html": "<div class=\"ds-strip\"><button class=\"ds-sbtn\" aria-label=\"Undo\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8.5 4.5 4 9l4.5 4.5\"/><path d=\"M4.5 9H15a5 5 0 0 1 0 10h-4\"/></svg></button><button class=\"ds-sbtn\" aria-label=\"Redo\" aria-disabled=\"true\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15.5 4.5 20 9l-4.5 4.5\"/><path d=\"M19.5 9H9a5 5 0 0 0 0 10h4\"/></svg></button></div>",
+      "css": ".ds-strip{position:relative;display:inline-flex;flex-direction:column;align-items:center;width:60px;padding:12px 0;background:var(--ink,#0A0D14)}.ds-strip::after{content:\"\";position:absolute;inset:4px;border:1.5px solid rgba(255,255,255,.85);border-radius:10px;pointer-events:none}.ds-sbtn{position:relative;z-index:1;width:48px;height:52px;display:grid;place-items:center;color:#fff;background:transparent;border:0;border-radius:8px;cursor:pointer;padding:0;transition:background-color .15s cubic-bezier(.16,1,.3,1),transform .15s cubic-bezier(.16,1,.3,1)}.ds-sbtn + .ds-sbtn{border-top:1px solid rgba(255,255,255,.22);border-radius:0 0 8px 8px}.ds-sbtn:hover{background:#222836}.ds-sbtn:active{transform:scale(.92)}.ds-sbtn:focus-visible{outline:3px solid var(--focus-dark,#FFC600);outline-offset:-3px}.ds-sbtn[aria-disabled=\"true\"]{cursor:default}.ds-sbtn[aria-disabled=\"true\"] svg{opacity:.36}.ds-sbtn[aria-disabled=\"true\"]:hover{background:transparent}"
+    },
+    {
+      "name": "Action Button",
+      "kind": "button",
+      "refersTo": "action-button",
+      "description": "Round ink pictogram beside the selected station; pressed turns line blue while its panel or mode is open.",
+      "html": "<div class=\"ds-actions\"><button class=\"ds-abtn\" aria-label=\"Add station\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg></button><button class=\"ds-abtn\" aria-label=\"Rename station\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 19.5l.9-4.2L15.8 4.9a1.9 1.9 0 0 1 2.7 0l.6.6a1.9 1.9 0 0 1 0 2.7L8.7 18.6z\"/><path d=\"M13.6 7.1l3.3 3.3\"/></svg></button></div>",
+      "css": ".ds-actions{display:flex;gap:6px}.ds-abtn{width:44px;height:44px;border-radius:50%;padding:0;border:0;display:grid;place-items:center;background:var(--ink,#0A0D14);color:#fff;cursor:pointer;box-shadow:0 0 0 2px var(--ground,#FFFFFF),inset 0 0 0 1.5px var(--ink,#0A0D14),inset 0 0 0 3px rgba(255,255,255,.8);transition:transform .15s cubic-bezier(.16,1,.3,1),background-color .15s}.ds-abtn svg{width:22px;height:22px}.ds-abtn:hover{background:#222836}.ds-abtn:active{transform:scale(.9)}.ds-abtn:focus-visible{outline:3px solid var(--focus-light,#0B6FD6);outline-offset:3px}.ds-abtn[aria-pressed=\"true\"]{background:var(--focus-light,#0B6FD6)}"
+    },
+    {
+      "name": "Danger Action Button",
+      "kind": "button",
+      "refersTo": "action-button-danger",
+      "description": "The delete action: same round pictogram in line red, always last in the row.",
+      "html": "<button class=\"ds-abtn-danger\" aria-label=\"Delete station\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 7h15\"/><path d=\"M9.5 7V4.5h5V7\"/><path d=\"M6.5 7l.9 12.5h9.2L17.5 7\"/><path d=\"M10 11v5.2M14 11v5.2\"/></svg></button>",
+      "css": ".ds-abtn-danger{width:44px;height:44px;border-radius:50%;padding:0;border:0;display:grid;place-items:center;background:var(--red,#E4262D);color:#fff;cursor:pointer;box-shadow:0 0 0 2px var(--ground,#FFFFFF),inset 0 0 0 1.5px var(--ink,#0A0D14),inset 0 0 0 3px rgba(255,255,255,.8);transition:transform .15s cubic-bezier(.16,1,.3,1),background-color .15s}.ds-abtn-danger svg{width:22px;height:22px}.ds-abtn-danger:hover{background:#C71C23}.ds-abtn-danger:active{transform:scale(.9)}.ds-abtn-danger:focus-visible{outline:3px solid var(--focus-light,#0B6FD6);outline-offset:3px}"
+    },
+    {
+      "name": "Sign",
+      "kind": "chip",
+      "refersTo": "sign",
+      "description": "Capsule ink plate with a white inset keyline for hints and mode banners; the quiet and warn variants carry passive status.",
+      "html": "<div class=\"ds-signs\"><div class=\"ds-sign\">Select a station</div><div class=\"ds-sign ds-sign-quiet\">Example map</div><div class=\"ds-sign ds-sign-quiet ds-sign-warn\">Not saved on this device</div></div>",
+      "css": ".ds-signs{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.ds-sign{background:var(--ink,#0A0D14);color:#fff;padding:11px 20px 10px;border-radius:999px;font:700 16px/1 \"Barlow Condensed\",\"Arial Narrow\",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;box-shadow:inset 0 0 0 1.5px var(--ink,#0A0D14),inset 0 0 0 3px rgba(255,255,255,.85)}.ds-sign-quiet{padding:7px 13px 6px;font-size:13px;background:var(--ground,#FFFFFF);color:var(--ink,#0A0D14);box-shadow:none;border:2px solid var(--ink,#0A0D14)}.ds-sign-warn{background:#C71C23;color:#fff}"
+    },
+    {
+      "name": "Confirm Sign",
+      "kind": "card",
+      "refersTo": "confirm-button-go",
+      "description": "A sign plate that asks one destructive question with a stop-red choice and a white safe choice.",
+      "html": "<div class=\"ds-confirm\"><p>Start a new map?</p><small>Undo brings this one back.</small><div class=\"ds-cbtns\"><button class=\"ds-cbtn ds-cbtn-go\">Start new</button><button class=\"ds-cbtn ds-cbtn-keep\">Keep this</button></div></div>",
+      "css": ".ds-confirm{display:grid;gap:8px;width:320px;max-width:100%;padding:14px 14px 12px;border-radius:18px;text-align:center;background:var(--ink,#0A0D14);color:#fff;box-shadow:inset 0 0 0 1.5px var(--ink,#0A0D14),inset 0 0 0 3px rgba(255,255,255,.85)}.ds-confirm p{margin:0;font:700 18px/1.1 \"Barlow Condensed\",\"Arial Narrow\",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}.ds-confirm small{display:block;margin:0 0 4px;font:500 15px/1.25 \"Barlow Semi Condensed\",\"Arial Narrow\",system-ui,sans-serif}.ds-cbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ds-cbtn{min-height:44px;padding:0 12px;border-radius:999px;border:2px solid #fff;cursor:pointer;font:700 16px/1 \"Barlow Condensed\",\"Arial Narrow\",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;transition:transform .15s cubic-bezier(.16,1,.3,1)}.ds-cbtn-go{background:#C71C23;color:#fff}.ds-cbtn-keep{background:#fff;color:var(--ink,#0A0D14)}.ds-cbtn:active{transform:scale(.96)}.ds-cbtn:focus-visible{outline:3px solid var(--focus-dark,#FFC600);outline-offset:3px}"
+    },
+    {
+      "name": "Legend",
+      "kind": "nav",
+      "refersTo": "legend-row",
+      "description": "Ink-bordered plate listing each line as a roundel and name; the current line inverts to ink.",
+      "html": "<nav class=\"ds-legend\"><h2>Lines</h2><ul><li><button class=\"ds-lbtn\" aria-current=\"true\"><svg class=\"ds-rd\" viewBox=\"0 0 28 28\" width=\"28\" height=\"28\" aria-hidden=\"true\"><circle cx=\"14\" cy=\"14\" r=\"12\" fill=\"#E4262D\" stroke=\"#0A0D14\" stroke-width=\"2.4\"/><text x=\"14\" y=\"19.4\" text-anchor=\"middle\" font-family=\"Barlow Condensed,Arial Narrow,sans-serif\" font-weight=\"700\" font-size=\"16\" fill=\"#FFFFFF\">1</text></svg><span>Eat</span></button></li><li><button class=\"ds-lbtn\"><svg class=\"ds-rd\" viewBox=\"0 0 28 28\" width=\"28\" height=\"28\" aria-hidden=\"true\"><circle cx=\"14\" cy=\"14\" r=\"12\" fill=\"#FFC600\" stroke=\"#0A0D14\" stroke-width=\"2.4\"/><text x=\"14\" y=\"19.4\" text-anchor=\"middle\" font-family=\"Barlow Condensed,Arial Narrow,sans-serif\" font-weight=\"700\" font-size=\"16\" fill=\"#0A0D14\">2</text></svg><span>Day trip</span></button></li></ul></nav>",
+      "css": ".ds-legend{width:240px;background:var(--ground,#FFFFFF);border:2px solid var(--ink,#0A0D14);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}.ds-legend h2{margin:0;padding:7px 12px 6px;background:var(--ink,#0A0D14);color:#fff;font:700 15px/1 \"Barlow Condensed\",\"Arial Narrow\",system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase}.ds-legend ul{list-style:none;margin:0;padding:4px}.ds-lbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;background:transparent;border:0;border-radius:6px;cursor:pointer;color:var(--ink,#0A0D14);font:600 17px/1.15 \"Barlow Semi Condensed\",\"Arial Narrow\",system-ui,sans-serif;text-align:left;transition:background-color .15s cubic-bezier(.16,1,.3,1)}.ds-lbtn:hover{background:var(--wash,#EEF2F8)}.ds-lbtn:focus-visible{outline:3px solid var(--focus-light,#0B6FD6);outline-offset:-3px}.ds-lbtn[aria-current=\"true\"]{background:var(--ink,#0A0D14);color:#fff}.ds-lbtn[aria-current=\"true\"]:focus-visible{outline-color:var(--focus-dark,#FFC600)}.ds-rd{flex:none}"
+    },
+    {
+      "name": "Colour Panel",
+      "kind": "custom",
+      "refersTo": "swatch",
+      "description": "Ink-bordered popover of 44px line-colour swatches; the selected one wears a white-then-ink ring.",
+      "html": "<div class=\"ds-panel\" role=\"radiogroup\" aria-label=\"Line colour\"><button class=\"ds-sw\" role=\"radio\" aria-checked=\"false\" aria-label=\"Red\" style=\"background:#E4262D\"></button><button class=\"ds-sw\" role=\"radio\" aria-checked=\"true\" aria-label=\"Blue\" style=\"background:#0B6FD6\"></button><button class=\"ds-sw\" role=\"radio\" aria-checked=\"false\" aria-label=\"Yellow\" style=\"background:#FFC600\"></button><button class=\"ds-sw\" role=\"radio\" aria-checked=\"false\" aria-label=\"Green\" style=\"background:#00A859\"></button><button class=\"ds-sw\" role=\"radio\" aria-checked=\"false\" aria-label=\"Violet\" style=\"background:#8A3FCF\"></button><button class=\"ds-sw\" role=\"radio\" aria-checked=\"false\" aria-label=\"Orange\" style=\"background:#FF7F11\"></button></div>",
+      "css": ".ds-panel{display:inline-grid;grid-template-columns:repeat(6,44px);gap:6px;padding:8px;background:var(--ground,#FFFFFF);border:2px solid var(--ink,#0A0D14);border-radius:14px}.ds-sw{width:44px;height:44px;border-radius:50%;padding:0;border:3px solid var(--ink,#0A0D14);cursor:pointer;transition:transform .15s cubic-bezier(.16,1,.3,1)}.ds-sw:active{transform:scale(.9)}.ds-sw[aria-checked=\"true\"]{box-shadow:0 0 0 3px var(--ground,#FFFFFF),0 0 0 6px var(--ink,#0A0D14)}.ds-sw:focus-visible{outline:3px solid var(--focus-light,#0B6FD6);outline-offset:3px}"
+    },
+    {
+      "name": "Label Editor",
+      "kind": "input",
+      "refersTo": "label-editor",
+      "description": "The single text field: names a station in place, always shown with the blue editing ring.",
+      "html": "<input class=\"ds-edit\" type=\"text\" placeholder=\"Station name\" aria-label=\"Station name\">",
+      "css": ".ds-edit{width:236px;height:42px;padding:0 12px;margin:6px;background:var(--ground,#FFFFFF);color:var(--ink,#0A0D14);caret-color:var(--ink,#0A0D14);border:2.5px solid var(--ink,#0A0D14);border-radius:8px;font:600 17px \"Barlow Semi Condensed\",\"Arial Narrow\",system-ui,sans-serif;outline:none;box-shadow:0 0 0 3px var(--ground,#FFFFFF),0 0 0 6px var(--focus-light,#0B6FD6)}.ds-edit::placeholder{color:#5A6372}"
+    },
+    {
+      "name": "Level Tiles",
+      "kind": "chip",
+      "refersTo": "level-tile",
+      "description": "Level codes on the strip; the level in focus is the solid white tile.",
+      "html": "<div class=\"ds-lvls\"><div class=\"ds-lvt\">1</div><div class=\"ds-lvt ds-lvt-on\">G</div><div class=\"ds-lvt\">B1</div></div>",
+      "css": ".ds-lvls{display:inline-flex;flex-direction:column;gap:6px;padding:12px 13px;background:var(--ink,#0A0D14)}.ds-lvt{width:34px;height:26px;display:grid;place-items:center;border-radius:6px;border:1.5px solid rgba(255,255,255,.5);color:#fff;font:700 14px/1 \"Barlow Condensed\",\"Arial Narrow\",system-ui,sans-serif;letter-spacing:.02em}.ds-lvt-on{background:#fff;color:var(--ink,#0A0D14);border-color:#fff}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Enamel Network Map",
+    "overview": "Everything on screen is either the diagram or a sign bolted next to it. The diagram is a transit map: thick flat tubes in six saturated line colours, white station discs ringed in black, capsule interchanges, all on a cool white ground. The signs are black enamel plates with white condensed capitals and a thin white inset keyline, the way a platform sign is made. There is no third kind of surface. No cards, no soft panels, no chrome that is not a sign.\n\nDepth comes from geometry, not from light. The map opens almost top-down, tilts into perspective, then sways slowly so stacked levels read as stacked. Each level sits on a pale deck traced around its own tubes, thin grey risers join the levels, and a faint 5-unit grid marks the active deck. Nothing glows, nothing is lit, nothing fades through a gradient. The category default of luminous nodes floating in dark space is the thing this world refuses.\n\nThe interface is dense where the map is and silent elsewhere. Controls are icon-only pictograms at 44px or larger; words appear only as short sign text and as station names the visitor wrote.",
+    "keyCharacteristics": [
+      "Flat colour only: solid fills, solid strokes, zero-blur rings.",
+      "Two materials: white enamel ground and black enamel sign.",
+      "Six line colours carry meaning; ink and white carry everything else.",
+      "Routes run at 0, 45 and 90 degrees with filleted corners and a white casing where they cross.",
+      "Condensed type throughout; capitals and tracking belong to signs only.",
+      "Every control is a round or capsule pictogram with a 44px minimum target."
+    ],
+    "rules": [
+      {
+        "name": "The Six Lines Rule",
+        "body": "Chroma means \"this is a line\". The six line colours appear on tubes, station pips, roundels and swatches. In chrome they are borrowed for exactly three jobs: red for destroy, blue for focus and pressed on white, yellow for focus on ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Readable Roundel Rule",
+        "body": "A numeral on a line colour is white on red, blue and violet, and ink on yellow, green and orange.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Focus Rule",
+        "body": "Focus is a 3px solid outline: `line-blue` on white surfaces, `line-yellow` on ink surfaces. Never one colour for both.",
+        "section": "colors"
+      },
+      {
+        "name": "The Sign Voice Rule",
+        "body": "Uppercase with 0.08em tracking is reserved for Barlow Condensed on a sign plate. Station names and helper text are never uppercased or tracked.",
+        "section": "typography"
+      },
+      {
+        "name": "The Halo Rule",
+        "body": "Canvas labels sit on a 95 percent white rounded plate (5px radius) so they stay legible over tubes and decks. No text outline, no text shadow.",
+        "section": "typography"
+      },
+      {
+        "name": "The Casing Rule",
+        "body": "When one thing passes over another, a band of ground white separates them: tubes at crossings, buttons over the map, rings around a selection. Separation is never done with blur or transparency.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Geometry Rule",
+        "body": "If something needs to read as higher or nearer, move it in the 3D model. Do not fake it with a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do build every new control as a sign or a pictogram: ink fill, white content, the inset white keyline, 44px minimum.",
+      "Do keep chroma for lines. A new accent need is met by ink, white, or one of the three borrowed jobs in the Six Lines Rule.",
+      "Do separate overlapping elements with a band of ground white (the Casing Rule).",
+      "Do use `box-shadow` only as a zero-blur, zero-offset ring.",
+      "Do set sign text in Barlow Condensed 700, uppercase, 0.08em; set anything a person wrote in Barlow Semi Condensed, sentence case.",
+      "Do use `line-blue` focus on white and `line-yellow` focus on ink, 3px solid.",
+      "Do route at 0, 45 and 90 degrees with rounded corners, on the canvas and in any diagram drawn for this product.",
+      "Do honour reduced motion by landing on the final pose, as the build does."
+    ],
+    "donts": [
+      "Don't add gradients, glow, blur, drop shadows or lighting. The build has none.",
+      "Don't put the map on a dark ground or make stations luminous.",
+      "Don't introduce a seventh hue, a tint of a line colour, or a grey text colour for hierarchy; hierarchy is weight and size in ink.",
+      "Don't use a dashed stroke for anything settled other than a walkway; dashes otherwise mean \"not yet committed\".",
+      "Don't uppercase or track station names, legend rows or helper text.",
+      "Don't add cards, soft panels or translucent surfaces; the only containers are sign plates and ink-bordered white plates.",
+      "Don't label a pictogram with visible text in the strip or action row; the name lives in `aria-label` and `title`."
+    ]
+  }
+}
